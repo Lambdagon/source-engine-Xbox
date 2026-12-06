@@ -9,7 +9,11 @@
 #ifdef _WIN32
 
 #if !defined( _X360 )
+#if defined( PLATFORM_UWP )
+#include <winsock2.h>
+#else
 #include <winsock.h>
+#endif
 #else
 #include "winsockx.h"
 #endif
@@ -418,10 +422,14 @@ public:
 #if defined( _WIN32 )
 				Q_memset( username, 0, sizeof( username ) );
 				DWORD length = sizeof( username ) - 1;
+#ifdef PLATFORM_UWP
+				bOk = false; // unused!
+#else
 				if ( !GetUserName( username, &length ) )
 				{
 					bOk = false;
 				}
+#endif
 #else
 				struct passwd *pass = getpwuid( getuid() );
 				if ( pass )

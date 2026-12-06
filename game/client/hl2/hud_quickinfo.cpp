@@ -15,6 +15,7 @@
 #include "vgui_controls/Panel.h"
 #include "vgui/ISurface.h"
 #include "../hud_crosshair.h"
+#include "weapon_selection.h"
 #include "VGuiMatSurface/IMatSystemSurface.h"
 
 #ifdef SIXENSE
@@ -181,7 +182,7 @@ bool CHUDQuickInfo::ShouldDraw( void )
 	if ( player == NULL )
 		return false;
 
-	if ( !crosshair.GetBool() && !IsX360() )
+	if ( !crosshair.GetBool() && !IsX360() && !IsUwpControllerHudActive() )
 		return false;
 
 	return ( CHudElement::ShouldDraw() && !engine->IsDrawingLoadingImage() );
@@ -323,7 +324,7 @@ void CHUDQuickInfo::Paint()
 		xCenter += 1;
 	}
 
-	if ( !hud_quickinfo.GetInt() )
+	if ( !hud_quickinfo.GetInt() && !IsUwpControllerHudActive() )
 		return;
 
 	int	sinScale = (int)( fabs(sin(gpGlobals->curtime*8.0f)) * 128.0f );

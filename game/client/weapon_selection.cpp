@@ -13,6 +13,7 @@
 #include <KeyValues.h>
 #include "filesystem.h"
 #include "iinput.h"
+#include "inputsystem/iinputsystem.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -21,6 +22,22 @@
 
 ConVar hud_drawhistory_time( "hud_drawhistory_time", HISTORY_DRAW_TIME, 0 );
 ConVar hud_fastswitch( "hud_fastswitch", "0", FCVAR_ARCHIVE | FCVAR_ARCHIVE_XBOX );
+
+bool IsUwpControllerHudActive()
+{
+#if defined(PLATFORM_UWP) && defined(HL2_CLIENT_DLL)
+	static ConVarRef joystickEnabled("joystick");
+	return joystickEnabled.IsValid() && joystickEnabled.GetBool() &&
+		inputsystem && inputsystem->GetJoystickCount() > 0;
+#else
+	return false;
+#endif
+}
+
+int GetWeaponSelectionHudType()
+{
+	return IsUwpControllerHudActive() ? HUDTYPE_PLUS : hud_fastswitch.GetInt();
+}
 
 //-----------------------------------------------------------------------------
 // Purpose: Weapon Selection commands
@@ -160,7 +177,7 @@ void CBaseHudWeaponSelection::ProcessInput()
 		// If so, close weapon selection when they press fire
 		if ( gHUD.m_iKeyBits & IN_ATTACK )
 		{
-			if ( HUDTYPE_PLUS != hud_fastswitch.GetInt() )
+			if ( HUDTYPE_PLUS != GetWeaponSelectionHudType() )
 			{
 				// Swallow the button
 				gHUD.m_iKeyBits &= ~IN_ATTACK;
@@ -178,7 +195,7 @@ void CBaseHudWeaponSelection::ProcessInput()
 		if ( IsWeaponSelectable() )
 		{
 #ifndef TF_CLIENT_DLL
-			if ( HUDTYPE_PLUS != hud_fastswitch.GetInt() )
+			if ( HUDTYPE_PLUS != GetWeaponSelectionHudType() )
 #endif
 			{
 				// Swallow the button
@@ -223,7 +240,7 @@ void CBaseHudWeaponSelection::HideSelection( void )
 bool CBaseHudWeaponSelection::CanBeSelectedInHUD( C_BaseCombatWeapon *pWeapon )
 {
 	// Xbox: In plus type, weapons without ammo can still be selected in the HUD
-	if( HUDTYPE_PLUS == hud_fastswitch.GetInt() )
+	if( HUDTYPE_PLUS == GetWeaponSelectionHudType() )
 	{
 		return pWeapon->VisibleInWeaponSelection();
 	}
@@ -279,7 +296,7 @@ void CBaseHudWeaponSelection::OnWeaponPickup( C_BaseCombatWeapon *pWeapon )
 //------------------------------------------------------------------------
 void CBaseHudWeaponSelection::UserCmd_Slot1(void)
 {
-	if( HUDTYPE_CAROUSEL == hud_fastswitch.GetInt() )
+	if( HUDTYPE_CAROUSEL == GetWeaponSelectionHudType() )
 	{
 		UserCmd_LastWeapon();
 	}
@@ -291,7 +308,7 @@ void CBaseHudWeaponSelection::UserCmd_Slot1(void)
 
 void CBaseHudWeaponSelection::UserCmd_Slot2(void)
 {
-	if( HUDTYPE_CAROUSEL == hud_fastswitch.GetInt() )
+	if( HUDTYPE_CAROUSEL == GetWeaponSelectionHudType() )
 	{
 		UserCmd_NextWeapon();
 	}
@@ -303,7 +320,7 @@ void CBaseHudWeaponSelection::UserCmd_Slot2(void)
 
 void CBaseHudWeaponSelection::UserCmd_Slot3(void)
 {
-	if( HUDTYPE_CAROUSEL == hud_fastswitch.GetInt() )
+	if( HUDTYPE_CAROUSEL == GetWeaponSelectionHudType() )
 	{
 		engine->ClientCmd( "phys_swap" );
 	}
@@ -315,7 +332,7 @@ void CBaseHudWeaponSelection::UserCmd_Slot3(void)
 
 void CBaseHudWeaponSelection::UserCmd_Slot4(void)
 {
-	if( HUDTYPE_CAROUSEL == hud_fastswitch.GetInt() )
+	if( HUDTYPE_CAROUSEL == GetWeaponSelectionHudType() )
 	{
 		UserCmd_PrevWeapon();
 	}
@@ -436,7 +453,7 @@ void CBaseHudWeaponSelection::UserCmd_NextWeapon(void)
 		return;
 
 	CycleToNextWeapon();
-	if( hud_fastswitch.GetInt() > 0 )
+	if( GetWeaponSelectionHudType() > 0 )
 	{
 		SelectWeapon();
 	}
@@ -454,7 +471,7 @@ void CBaseHudWeaponSelection::UserCmd_PrevWeapon(void)
 
 	CycleToPrevWeapon();
 
-	if( hud_fastswitch.GetInt() > 0 )
+	if( GetWeaponSelectionHudType() > 0 )
 	{
 		SelectWeapon();
 	}

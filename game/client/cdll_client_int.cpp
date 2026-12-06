@@ -171,6 +171,11 @@ extern vgui::IInputInternal *g_InputInternal;
 #include "sixense/in_sixense.h"
 #endif
 
+#ifdef PLATFORM_UWP
+#include "../gamepadui/igamepadui.h"
+static IGamepadUI *g_pGamepadUI = NULL;
+#endif
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -858,6 +863,8 @@ ISourceVirtualReality *g_pSourceVR = NULL;
 //-----------------------------------------------------------------------------
 int CHLClient::Init( CreateInterfaceFn appSystemFactory, CreateInterfaceFn physicsFactory, CGlobalVarsBase *pGlobals )
 {
+
+
 	InitCRTMemDebug();
 	MathLib_Init( 2.2f, 2.2f, 0.0f, 2.0f );
 
@@ -1089,6 +1096,18 @@ int CHLClient::Init( CreateInterfaceFn appSystemFactory, CreateInterfaceFn physi
 	HookHapticMessages(); // Always hook the messages
 #endif
 
+#ifdef PLATFORM_UWP
+    if (CommandLine()->FindParm("-gamepadui"))
+    {
+        CSysModule *module = g_pFullFileSystem->LoadModule("gamepadui", "GAMEBIN", false);
+        CreateInterfaceFn factory = module ? Sys_GetFactory(module) : NULL;
+        g_pGamepadUI = factory ? (IGamepadUI *)factory(GAMEPADUI_INTERFACE_VERSION, NULL) : NULL;
+        if (g_pGamepadUI)
+            g_pGamepadUI->Initialize(appSystemFactory);
+        else
+            Warning("[GamepadUI] Unable to load UWP GamepadUI module.\n");
+    }
+#endif
 	return true;
 }
 
@@ -1163,6 +1182,11 @@ void CHLClient::PostInit()
 //-----------------------------------------------------------------------------
 void CHLClient::Shutdown( void )
 {
+#ifdef PLATFORM_UWP
+    if (g_pGamepadUI) g_pGamepadUI->Shutdown();
+    g_pGamepadUI = NULL;
+#endif
+
     if (g_pAchievementsAndStatsInterface)
     {
         g_pAchievementsAndStatsInterface->ReleasePanel();
@@ -1243,6 +1267,9 @@ int CHLClient::HudVidInit( void )
 
 	GetClientVoiceMgr()->VidInit();
 
+#ifdef PLATFORM_UWP
+    if (g_pGamepadUI) g_pGamepadUI->VidInit();
+#endif
 	return 1;
 }
 
@@ -1292,6 +1319,10 @@ void CHLClient::HudUpdate( bool bActive )
 	{
 		g_pSixenseInput->SixenseFrame( 0, NULL ); 
 	}
+#endif
+
+#ifdef PLATFORM_UWP
+    if (g_pGamepadUI) g_pGamepadUI->OnUpdate(gpGlobals->frametime);
 #endif
 }
 
@@ -1640,6 +1671,10 @@ void CHLClient::LevelInitPreEntity( char const* pMapName )
 		CReplayRagdollRecorder::Instance().Init();
 	}
 #endif
+
+#ifdef PLATFORM_UWP
+    if (g_pGamepadUI) g_pGamepadUI->OnLevelInitializePreEntity();
+#endif
 }
 
 
@@ -1651,6 +1686,10 @@ void CHLClient::LevelInitPostEntity( )
 	IGameSystem::LevelInitPostEntityAllSystems();
 	C_PhysPropClientside::RecreateAll();
 	internalCenterPrint->Clear();
+
+#ifdef PLATFORM_UWP
+    if (g_pGamepadUI) g_pGamepadUI->OnLevelInitializePostEntity();
+#endif
 }
 
 //-----------------------------------------------------------------------------
@@ -1677,6 +1716,10 @@ void CHLClient::ResetStringTablePointers()
 //-----------------------------------------------------------------------------
 void CHLClient::LevelShutdown( void )
 {
+#ifdef PLATFORM_UWP
+    if (g_pGamepadUI) g_pGamepadUI->OnLevelShutdown();
+#endif
+
 	// HACK: Bogus, but the logic is too complicated in the engine
 	if (!g_bLevelInitialized)
 		return;

@@ -36,7 +36,7 @@
 #include "tier0/dbg.h"
 #include "tier1/utlmap.h"
 
-// turn this on to get refcount logging from IUnknown
+// turn this on to get refcount logging from GLMUnknown
 #define	IUNKNOWN_ALLOC_SPEW 0
 #define	IUNKNOWN_ALLOC_SPEW_MARK_ALL 0	
 
@@ -44,12 +44,13 @@
 TOGL_INTERFACE void toglGetClientRect( VD3DHWND hWnd, RECT *destRect );
 
 
-struct TOGL_CLASS IUnknown
+// Private D3D-style reference counting; deliberately distinct from COM IUnknown.
+struct TOGL_CLASS GLMUnknown
 {
 	int	m_refcount[2];
 	bool m_mark;
 		
-	IUnknown()
+	GLMUnknown()
 	{
 		m_refcount[0] = 1;
 		m_refcount[1] = 0;
@@ -63,7 +64,7 @@ struct TOGL_CLASS IUnknown
 		#endif
 	};
 				
-	virtual	~IUnknown()
+	virtual	~GLMUnknown()
 	{
 		#if IUNKNOWN_ALLOC_SPEW
 			if (m_mark)
@@ -150,7 +151,7 @@ struct TOGL_CLASS IUnknown
 // INTERFACES
 // ------------------------------------------------------------------------------------------------------------------------------ //
 
-struct TOGL_CLASS IDirect3DResource9 : public IUnknown
+struct TOGL_CLASS IDirect3DResource9 : public GLMUnknown
 {
 	IDirect3DDevice9	*m_device;		// parent device
 	D3DRESOURCETYPE		m_restype;
@@ -213,7 +214,7 @@ struct TOGL_CLASS IDirect3DSurface9 : public IDirect3DResource9
 	int						m_mip;
 };
 
-struct TOGL_CLASS IDirect3D9 : public IUnknown
+struct TOGL_CLASS IDirect3D9 : public GLMUnknown
 {
 	virtual	~IDirect3D9();
 
@@ -232,7 +233,7 @@ struct TOGL_CLASS IDirect3D9 : public IUnknown
 	HRESULT TOGLMETHODCALLTYPE CreateDevice					(UINT Adapter,D3DDEVTYPE DeviceType,VD3DHWND hFocusWindow,DWORD BehaviorFlags,D3DPRESENT_PARAMETERS* pPresentationParameters,IDirect3DDevice9** ppReturnedDeviceInterface);
 };
 
-struct TOGL_CLASS IDirect3DVertexDeclaration9 : public IUnknown
+struct TOGL_CLASS IDirect3DVertexDeclaration9 : public GLMUnknown
 {
 	IDirect3DDevice9		*m_device;
 	uint					m_elemCount;
@@ -243,7 +244,7 @@ struct TOGL_CLASS IDirect3DVertexDeclaration9 : public IUnknown
 	virtual					~IDirect3DVertexDeclaration9();
 };
 
-struct TOGL_CLASS IDirect3DQuery9 : public IDirect3DResource9	//was IUnknown
+struct TOGL_CLASS IDirect3DQuery9 : public IDirect3DResource9	//was GLMUnknown
 {
 	D3DQUERYTYPE			m_type;		// D3DQUERYTYPE_OCCLUSION or D3DQUERYTYPE_EVENT
 	GLMContext				*m_ctx;
@@ -260,7 +261,7 @@ struct TOGL_CLASS IDirect3DQuery9 : public IDirect3DResource9	//was IUnknown
     HRESULT					GetData(void* pData,DWORD dwSize,DWORD dwGetDataFlags);
 };
 
-struct TOGL_CLASS IDirect3DVertexBuffer9 : public IDirect3DResource9	//was IUnknown
+struct TOGL_CLASS IDirect3DVertexBuffer9 : public IDirect3DResource9	//was GLMUnknown
 {
 	GLMContext				*m_ctx;
 	CGLMBuffer				*m_vtxBuffer;
@@ -272,7 +273,7 @@ struct TOGL_CLASS IDirect3DVertexBuffer9 : public IDirect3DResource9	//was IUnkn
 	void					UnlockActualSize( uint nActualSize, const void *pActualData = NULL );
 };
 
-struct TOGL_CLASS IDirect3DIndexBuffer9 : public IDirect3DResource9	//was IUnknown
+struct TOGL_CLASS IDirect3DIndexBuffer9 : public IDirect3DResource9	//was GLMUnknown
 {
 	GLMContext				*m_ctx;
 	CGLMBuffer				*m_idxBuffer;
@@ -287,7 +288,7 @@ struct TOGL_CLASS IDirect3DIndexBuffer9 : public IDirect3DResource9	//was IUnkno
     HRESULT					GetDesc(D3DINDEXBUFFER_DESC *pDesc);
 };
 
-struct TOGL_CLASS IDirect3DPixelShader9 : public IDirect3DResource9	//was IUnknown
+struct TOGL_CLASS IDirect3DPixelShader9 : public IDirect3DResource9	//was GLMUnknown
 {
 	CGLMProgram				*m_pixProgram;
 	uint					m_pixHighWater;		// count of active constant slots referenced by shader.
@@ -299,7 +300,7 @@ struct TOGL_CLASS IDirect3DPixelShader9 : public IDirect3DResource9	//was IUnkno
 	virtual					~IDirect3DPixelShader9();
 };
 
-struct TOGL_CLASS IDirect3DVertexShader9 : public IDirect3DResource9	//was IUnknown
+struct TOGL_CLASS IDirect3DVertexShader9 : public IDirect3DResource9	//was GLMUnknown
 {
 	CGLMProgram				*m_vtxProgram;
 	uint					m_vtxHighWater;		// count of active constant slots referenced by shader.
@@ -318,7 +319,7 @@ struct TOGL_CLASS IDirect3DVertexShader9 : public IDirect3DResource9	//was IUnkn
 	typedef class CUtlVector<D3DMATRIX, CD3DMATRIXAllocator> CD3DMATRIXStack;
 #endif
 
-struct TOGL_CLASS ID3DXMatrixStack //: public IUnknown
+struct TOGL_CLASS ID3DXMatrixStack //: public GLMUnknown
 {
 	int	m_refcount[2];
 	bool m_mark;
@@ -402,7 +403,7 @@ typedef CUtlMap< RenderTargetState_t, CGLMFBO *> CGLMFBOMap;
 
 class simple_bitmap;
 
-struct TOGL_CLASS IDirect3DDevice9 : public IUnknown
+struct TOGL_CLASS IDirect3DDevice9 : public GLMUnknown
 {
 	friend class GLMContext;
 	friend struct IDirect3DBaseTexture9;
@@ -1333,7 +1334,7 @@ struct ID3DXInclude
 typedef ID3DXInclude* LPD3DXINCLUDE;
 
 
-struct TOGL_CLASS ID3DXBuffer : public IUnknown
+struct TOGL_CLASS ID3DXBuffer : public GLMUnknown
 {
 	void* GetBufferPointer();
 	DWORD GetBufferSize();
@@ -1341,7 +1342,7 @@ struct TOGL_CLASS ID3DXBuffer : public IUnknown
 
 typedef ID3DXBuffer* LPD3DXBUFFER;
 
-class ID3DXConstantTable : public IUnknown
+class ID3DXConstantTable : public GLMUnknown
 {
 };
 typedef ID3DXConstantTable* LPD3DXCONSTANTTABLE;

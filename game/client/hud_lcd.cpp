@@ -773,7 +773,7 @@ void CLCD::ParseIconMappings( KeyValues *kv )
 		char const *name = icon->GetName();
 		char fullpath[ 512 ];
 		filesystem->RelativePathToFullPath( icon->GetString(), "GAME", fullpath, sizeof( fullpath ) );
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 		hIcon = (HICON)::LoadImageA( NULL, fullpath, IMAGE_ICON, 32, 32, LR_LOADFROMFILE );
 #else
 		hIcon = 0;

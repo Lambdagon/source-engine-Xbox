@@ -5,7 +5,7 @@
 // $NoKeywords: $
 //===========================================================================//
 
-#if defined( WIN32 ) && !defined( _X360 )
+#if defined( WIN32 ) && !defined( _X360 ) && !defined(PLATFORM_UWP)
 #include <windows.h>
 #include <imm.h>
 #define DO_IME
@@ -1366,7 +1366,7 @@ void CInputSystem::SurfaceSetCursorPos(int x, int y)
 		x += px;
 		y += py;
 		// set windows cursor pos
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 		::SetCursorPos(x, y);
 #else
 		// From Alfred on 8/15/2012.
@@ -1388,7 +1388,7 @@ void CInputSystem::SurfaceGetCursorPos( int &x, int &y )
 	}
 	else
 	{
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 		// get mouse position in windows
 		POINT pnt;
 		VCRHook_GetCursorPos(&pnt);

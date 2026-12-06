@@ -86,7 +86,7 @@ protected:
 	{
 		CBaseHudWeaponSelection::SetWeaponSelected();
 
-		switch( hud_fastswitch.GetInt() )
+		switch( GetWeaponSelectionHudType() )
 		{
 		case HUDTYPE_FASTSWITCH:
 		case HUDTYPE_CAROUSEL:
@@ -215,7 +215,7 @@ void CHudWeaponSelection::OnThink( void )
 {
 	float flSelectionTimeout = SELECTION_TIMEOUT_THRESHOLD;
 	float flSelectionFadeoutTime = SELECTION_FADEOUT_TIME;
-	if ( hud_fastswitch.GetBool() )
+	if ( (GetWeaponSelectionHudType() != 0) )
 	{
 		flSelectionTimeout = FASTSWITCH_DISPLAY_TIMEOUT;
 		flSelectionFadeoutTime = FASTSWITCH_FADEOUT_TIME;
@@ -264,7 +264,7 @@ bool CHudWeaponSelection::ShouldDraw()
 		return false;
 
 	// draw weapon selection a little longer if in fastswitch so we can see what we've selected
-	if ( hud_fastswitch.GetBool() && ( gpGlobals->curtime - m_flSelectionTime ) < (FASTSWITCH_DISPLAY_TIMEOUT + FASTSWITCH_FADEOUT_TIME) )
+	if ( (GetWeaponSelectionHudType() != 0) && ( gpGlobals->curtime - m_flSelectionTime ) < (FASTSWITCH_DISPLAY_TIMEOUT + FASTSWITCH_FADEOUT_TIME) )
 		return true;
 
 	return ( m_bSelectionVisible ) ? true : false;
@@ -438,7 +438,7 @@ void CHudWeaponSelection::Paint()
 
 	// find and display our current selection
 	C_BaseCombatWeapon *pSelectedWeapon = NULL;
-	switch ( hud_fastswitch.GetInt() )
+	switch ( GetWeaponSelectionHudType() )
 	{
 	case HUDTYPE_FASTSWITCH:
 	case HUDTYPE_CAROUSEL:
@@ -452,7 +452,7 @@ void CHudWeaponSelection::Paint()
 		return;
 
 	bool bPushedViewport = false;
-	if( hud_fastswitch.GetInt() == HUDTYPE_FASTSWITCH  || hud_fastswitch.GetInt() == HUDTYPE_PLUS )
+	if( GetWeaponSelectionHudType() == HUDTYPE_FASTSWITCH  || GetWeaponSelectionHudType() == HUDTYPE_PLUS )
 	{
 		CMatRenderContextPtr pRenderContext( materials );
 		if( pRenderContext->GetRenderTarget() )
@@ -473,7 +473,7 @@ void CHudWeaponSelection::Paint()
 		selectedColor[i] = m_BoxColor[i] + ((m_SelectedBoxColor[i] - m_BoxColor[i]) * percentageDone);
 	}
 
-	switch ( hud_fastswitch.GetInt() )
+	switch ( GetWeaponSelectionHudType() )
 	{
 	case HUDTYPE_CAROUSEL:
 		{
@@ -753,7 +753,7 @@ void CHudWeaponSelection::DrawLargeWeaponBox( C_BaseCombatWeapon *pWeapon, bool 
 {
 	Color col = bSelected ? m_SelectedFgColor : GetFgColor();
 	
-	switch ( hud_fastswitch.GetInt() )
+	switch ( GetWeaponSelectionHudType() )
 	{
 	case HUDTYPE_BUCKETS:
 		{
@@ -771,7 +771,7 @@ void CHudWeaponSelection::DrawLargeWeaponBox( C_BaseCombatWeapon *pWeapon, bool 
 				int x_offs = (boxWide - iconWidth) / 2;
 
 				int y_offs;
-				if ( bSelected && hud_fastswitch.GetInt() != 0 )
+				if ( bSelected && GetWeaponSelectionHudType() != 0 )
 				{
 					// place the icon aligned with the non-selected version
 					y_offs = (boxTall / 1.5f - iconHeight) / 2;
@@ -835,7 +835,7 @@ void CHudWeaponSelection::DrawLargeWeaponBox( C_BaseCombatWeapon *pWeapon, bool 
 				iconHeight = pWeapon->GetSpriteInactive()->Height();
 
 				x_offs = (boxWide - iconWidth) / 2;
-				if ( bSelected && HUDTYPE_CAROUSEL == hud_fastswitch.GetInt() )
+				if ( bSelected && HUDTYPE_CAROUSEL == GetWeaponSelectionHudType() )
 				{
 					// place the icon aligned with the non-selected version
 					y_offs = (boxTall/1.5f - iconHeight) / 2;
@@ -862,7 +862,7 @@ void CHudWeaponSelection::DrawLargeWeaponBox( C_BaseCombatWeapon *pWeapon, bool 
 				iconHeight = pWeapon->GetSpriteActive()->Height();
 
 				x_offs = (boxWide - iconWidth) / 2;
-				if ( HUDTYPE_CAROUSEL == hud_fastswitch.GetInt() )
+				if ( HUDTYPE_CAROUSEL == GetWeaponSelectionHudType() )
 				{
 					// place the icon aligned with the non-selected version
 					y_offs = (boxTall/1.5f - iconHeight) / 2;
@@ -897,7 +897,7 @@ void CHudWeaponSelection::DrawLargeWeaponBox( C_BaseCombatWeapon *pWeapon, bool 
 		break;
 	}
 
-	if ( HUDTYPE_PLUS == hud_fastswitch.GetInt() )
+	if ( HUDTYPE_PLUS == GetWeaponSelectionHudType() )
 	{
 		// No text in plus bucket method
 		return;
@@ -1031,7 +1031,7 @@ void CHudWeaponSelection::ApplySchemeSettings(vgui::IScheme *pScheme)
 	GetPos(x, y);
 	GetHudSize(screenWide, screenTall);
 
-	if ( hud_fastswitch.GetInt() == HUDTYPE_CAROUSEL )
+	if ( GetWeaponSelectionHudType() == HUDTYPE_CAROUSEL )
 	{
 		// need bounds to be exact width for proper clipping during scroll 
 		int width = MAX_CAROUSEL_SLOTS*m_flLargeBoxWide + (MAX_CAROUSEL_SLOTS-1)*m_flBoxGap;
@@ -1347,7 +1347,7 @@ void CHudWeaponSelection::FastWeaponSwitch( int iWeaponSlot )
 		pPlayer->EmitSound( "Player.DenyWeaponSelection" );
 	}
 
-	if ( HUDTYPE_CAROUSEL != hud_fastswitch.GetInt() )
+	if ( HUDTYPE_CAROUSEL != GetWeaponSelectionHudType() )
 	{
 		// kill any fastswitch display
 		m_flSelectionTime = 0.0f;
@@ -1460,7 +1460,7 @@ void CHudWeaponSelection::SelectWeaponSlot( int iSlot )
 	if ( pPlayer->IsAllowedToSwitchWeapons() == false )
 		return;
 
-	switch( hud_fastswitch.GetInt() )
+	switch( GetWeaponSelectionHudType() )
 	{
 	case HUDTYPE_FASTSWITCH:
 	case HUDTYPE_CAROUSEL:

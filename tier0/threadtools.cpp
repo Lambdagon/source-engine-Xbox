@@ -2142,7 +2142,13 @@ CThreadMutex::~CThreadMutex()
 
 #ifdef IS_WINDOWS_PC
 typedef BOOL (WINAPI*TryEnterCriticalSectionFunc_t)(LPCRITICAL_SECTION);
+#if defined( PLATFORM_UWP )
+// The UWP baseline provides this API directly; avoid desktop module loading
+// during static initialization of the mutex implementation.
+static TryEnterCriticalSectionFunc_t DynTryEnterCriticalSection = ::TryEnterCriticalSection;
+#else
 static CDynamicFunction<TryEnterCriticalSectionFunc_t> DynTryEnterCriticalSection( "Kernel32.dll", "TryEnterCriticalSection" );
+#endif
 #elif defined( _X360 )
 #define DynTryEnterCriticalSection TryEnterCriticalSection
 #endif

@@ -5,7 +5,11 @@
 //=============================================================================//
 
 #if defined(_WIN32) && !defined(_X360)
+#if defined( PLATFORM_UWP )
+#include <winsock2.h>
+#else
 #include <winsock.h>
+#endif
 #elif POSIX
 #define INVALID_SOCKET -1
 #define SOCKET_ERROR -1

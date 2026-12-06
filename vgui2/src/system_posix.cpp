@@ -10,9 +10,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#ifndef PLATFORM_UWP
 #include <sys/mount.h>
-#include <sys/stat.h>
 #include <sys/param.h>
+#else
+#include <windows.h>
+#endif
+#include <sys/stat.h>
 
 #include <vgui/VGUI.h>
 #include <vgui/ISystem.h>
@@ -52,7 +56,9 @@ using namespace vgui;
 
 uint16 System_GetKeyState( int virtualKeyCode )
 {
-#ifndef _XBOX
+#ifdef PLATFORM_UWP
+	return 0; // SDL events drive VGUI key state; no desktop key-state queries.
+#elif !defined(_XBOX)
 	return g_pVCR->Hook_GetKeyState(virtualKeyCode);
 #else
 	return 0;
@@ -276,6 +282,9 @@ long CSystem::GetTimeMillis()
 //-----------------------------------------------------------------------------
 void CSystem::ShellExecute(const char *command, const char *file)
 {
+#ifdef PLATFORM_UWP
+	Warning("UWP: external shell commands are unavailable: %s\n", file);
+#else
 	if ( V_strcmp( command, "open" ) != 0 )
 	{
 		// Nope
@@ -315,6 +324,7 @@ void CSystem::ShellExecute(const char *command, const char *file)
 		execlp( szCommand, szCommand, file, (char *)0 );
 		Assert( !"execlp failed" );
 	}
+#endif
 }
 
 void CSystem::ShellExecuteEx( const char *command, const char *file, const char *pParams )
@@ -588,6 +598,12 @@ int CSystem::GetAvailableDrives(char *buf, int bufLen)
 //-----------------------------------------------------------------------------
 double CSystem::GetFreeDiskSpace(const char *path)
 {
+#ifdef PLATFORM_UWP
+	wchar_t wide[2048]; ULARGE_INTEGER available;
+	if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, ARRAYSIZE(wide)) ||
+		!GetDiskFreeSpaceExW(wide, &available, nullptr, nullptr)) return 0.0;
+	return static_cast<double>(available.QuadPart);
+#else
 #if __DARWIN_ONLY_64_BIT_INO_T || PLATFORM_BSD
     // MoeMod: newer macOS only support 64bit, so no statfs64 is provided
     struct statfs buf;
@@ -599,6 +615,7 @@ double CSystem::GetFreeDiskSpace(const char *path)
 	if ( ret < 0 )
 		return 0.0;
 	return (double) ( buf.f_bsize * buf.f_bfree );
+#endif
 }
 
 //-----------------------------------------------------------------------------

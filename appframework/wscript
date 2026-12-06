@@ -30,10 +30,11 @@ def build(bld):
 
 
 	if bld.env.DEST_OS == 'win32':
-		source += [
-			'vguimatsysapp.cpp',
-			'winapp.cpp'
-		]
+		source += ['winapp.cpp']
+		# CVguiMatSysApp hosts desktop tools in a separate HWND. The UWP
+		# game uses SDL's single CoreWindow and does not use this tool host.
+		if not bld.env.UWP:
+			source += ['vguimatsysapp.cpp']
 	else:
 		source += [
 			'posixapp.cpp',#		[$POSIX]

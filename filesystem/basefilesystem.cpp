@@ -43,6 +43,10 @@
 #endif
 
 #include <time.h>
+#if defined(PLATFORM_UWP)
+#include <direct.h>
+#define getcwd _getcwd
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -5241,7 +5245,7 @@ void CBaseFileSystem::BlockingFileAccess_LeaveCriticalSection()
 
 bool CBaseFileSystem::GetFileTypeForFullPath( char const *pFullPath, wchar_t *buf, size_t bufSizeInBytes )
 {
-#if !defined( _X360 ) && !defined( POSIX )
+#if !defined( _X360 ) && !defined( POSIX ) && !defined( PLATFORM_UWP )
 	wchar_t wcharpath[512];
 	::MultiByteToWideChar( CP_UTF8, 0, pFullPath, -1, wcharpath, sizeof( wcharpath ) / sizeof(wchar_t) );
 	wcharpath[(sizeof( wcharpath ) / sizeof(wchar_t)) - 1] = L'\0';

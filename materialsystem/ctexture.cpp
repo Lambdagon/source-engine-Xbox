@@ -11,7 +11,7 @@
 #include "platform.h"
 
 // HACK: Need ShellExecute for PSD updates
-#ifdef IS_WINDOWS_PC
+#if defined(IS_WINDOWS_PC) && !defined(PLATFORM_UWP)
 #include <windows.h>
 #include <shellapi.h>
 #pragma comment ( lib, "shell32"  )
@@ -4621,7 +4621,7 @@ void FreeOptimalReadBuffer( int nMaxSize )
 //
 //////////////////////////////////////////////////////////////////////////
 
-#ifdef IS_WINDOWS_PC
+#if defined(IS_WINDOWS_PC) && !defined(PLATFORM_UWP)
 static bool SetBufferValue( char *chTxtFileBuffer, char const *szLookupKey, char const *szNewValue )
 {
 	bool bResult = false;

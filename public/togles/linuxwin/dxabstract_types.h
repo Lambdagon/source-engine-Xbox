@@ -34,7 +34,7 @@
 	class simple_bitmap;
 #endif
 
-struct IUnknown;
+struct GLMUnknown;
 struct IDirect3D9;
 struct IDirect3DDevice9;
 struct IDirect3DResource9;

@@ -3334,8 +3334,10 @@ void convert_texture( GLenum &internalformat, GLsizei width, GLsizei height, GLe
 
 	if( internalformat == GL_SRGB8 && format == GL_RGBA )
 		internalformat = GL_SRGB8_ALPHA8;
+	if( internalformat == GL_RGB8 && format == GL_RGBA )
+		internalformat = GL_RGBA8;
 
-	if( format == GL_LUMINANCE || format == GL_LUMINANCE_ALPHA )
+	if( format == GL_LUMINANCE || format == GL_LUMINANCE_ALPHA || format == GL_ALPHA )
 		internalformat = format;
 
 	if( data )

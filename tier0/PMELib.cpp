@@ -42,6 +42,12 @@ PME* PME::Instance()
 //---------------------------------------------------------------------------
 HRESULT PME::Init( void )
 {
+#if defined(PLATFORM_UWP)
+    // The legacy GDPERF kernel driver is not part of the UWP platform.
+    // Report the existing unavailable-driver result so callers disable PME.
+    bDriverOpen = FALSE;
+    return E_CANT_OPEN_DRIVER;
+#else
     OSVERSIONINFO	OS;
 
     if ( bDriverOpen )
@@ -112,6 +118,7 @@ HRESULT PME::Init( void )
     }
 
     return S_OK;
+#endif // PLATFORM_UWP
 
 
 }

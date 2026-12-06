@@ -443,7 +443,7 @@ void CMatSystemSurface::Shutdown( void )
 	m_Titles.Purge();
 	m_PaintStateStack.Purge();
 
-#if defined( WIN32 ) && !defined( _X360 )
+#if defined( WIN32 ) && !defined( _X360 ) && !defined(PLATFORM_UWP)
  	// release any custom font files
 	// use newer function if possible
 	HMODULE gdiModule = ::LoadLibrary( "gdi32.dll" );
@@ -489,7 +489,7 @@ void CMatSystemSurface::Shutdown( void )
 
 	Cursor_ClearUserCursors();
 
-#if defined( WIN32 ) && !defined( _X360 )
+#if defined( WIN32 ) && !defined( _X360 ) && !defined(PLATFORM_UWP)
 	if ( gdiModule )
 	{
 		::FreeLibrary(gdiModule);
@@ -1881,7 +1881,9 @@ bool CMatSystemSurface::AddCustomFontFile( const char *fontName, const char *fon
 
 	// try and use the optimal custom font loader, will makes sure fonts are unloaded properly
 	// this function is in a newer version of the gdi library (win2k+), so need to try get it directly
-#if defined( WIN32 ) && !defined( _X360 )
+#if defined(PLATFORM_UWP)
+	return UwpRegisterFontFile(fullPath);
+#elif defined( WIN32 ) && !defined( _X360 )
 	bool successfullyAdded = false;
 	HMODULE gdiModule = ::LoadLibrary("gdi32.dll");
 	if (gdiModule)
@@ -2878,7 +2880,7 @@ void CMatSystemSurface::SetCursor(HCursor hCursor)
 
 void CMatSystemSurface::EnableMouseCapture( VPANEL panel, bool state )
 {
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 	if ( state )
 	{
 		::SetCapture( reinterpret_cast< HWND >( m_HWnd ) );
@@ -2887,7 +2889,7 @@ void CMatSystemSurface::EnableMouseCapture( VPANEL panel, bool state )
 	{
 		::ReleaseCapture();
 	}
-#elif defined( POSIX )
+#elif defined( POSIX ) || defined(PLATFORM_UWP)
 	// SetCapture on Win32 makes all the mouse messages (move and button up/down) head to
 	//	the captured window. From what I can tell, this routine is called for modal dialogs
 	//	when you click down on a button. However the current behavior is to highlight the
@@ -4219,7 +4221,7 @@ void CMatSystemSurface::SetPanelForInput( VPANEL vpanel )
 	}
 }
 
-#if defined( WIN32 ) && !defined( _X360 )
+#if defined( WIN32 ) && !defined( _X360 ) && !defined(PLATFORM_UWP)
 static bool GetIconSize( ICONINFO& iconInfo, int& w, int& h )
 {
 	w = h = 0;
@@ -4325,7 +4327,7 @@ vgui::IImage *CMatSystemSurface::GetIconImageForFullPath( char const *pFullPath 
 {
 	vgui::IImage *newIcon = NULL;
 
-#if defined( WIN32 ) && !defined( _X360 )
+#if defined( WIN32 ) && !defined( _X360 ) && !defined(PLATFORM_UWP)
 	SHFILEINFO info = { 0 };
 	DWORD_PTR dwResult = SHGetFileInfo( 
 		pFullPath,

@@ -13,6 +13,9 @@
 #include "packfile.h"
 #include "tier0/dbg.h"
 #include "tier0/threadtools.h"
+#if defined(PLATFORM_UWP)
+#include "tier0/uwp_platform.h"
+#endif
 #ifdef _WIN32
 #include "tier0/tslist.h"
 #elif defined(POSIX)
@@ -1269,7 +1272,11 @@ static HANDLE OpenWin32File( const char *filename, bool bOverlapped, bool bUnbuf
 		createFlags |= FILE_FLAG_NO_BUFFERING;
 	}
 
+#if defined( PLATFORM_UWP )
+	hFile = SourceUwp::CreateFileUTF8( filename, GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING, createFlags );
+#else
 	hFile = ::CreateFile( filename, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, createFlags, NULL );
+#endif
 	if ( hFile != INVALID_HANDLE_VALUE && !*pFileSize )
 	{
 		LARGE_INTEGER fileSize;

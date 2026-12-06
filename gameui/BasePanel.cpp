@@ -1680,6 +1680,11 @@ void CBasePanel::RunFrame()
 	}
 
 	UpdateBackgroundState();
+#if defined(PLATFORM_UWP)
+    if (!m_bLevelLoading && (m_eBackgroundState == BACKGROUND_MAINMENU || m_eBackgroundState == BACKGROUND_DISCONNECTED))
+        for (int i=0; i<m_pGameMenuButtons.Count(); ++i)
+            m_pGameMenuButtons[i]->SetAlpha(m_hMainMenuOverridePanel ? 0 : (m_bHaveDarkenedTitleText ? 32 : 255));
+#endif
 
 	if ( !m_bPlatformMenuInitialized )
 	{

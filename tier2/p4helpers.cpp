@@ -22,7 +22,7 @@
 
 CP4File::CP4File( char const *szFilename )
 {
-#ifdef PLATFORM_WINDOWS_PC
+#if defined(PLATFORM_WINDOWS_PC) && !defined(PLATFORM_UWP)
 
 	// On windows, get the pathname of the file on disk first before using that as a perforce path
 	// this avoids invalid Adds().  Have to go through GetShortPathName and then GetLongPathName from

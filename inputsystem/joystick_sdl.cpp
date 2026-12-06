@@ -185,17 +185,23 @@ void CInputSystem::InitializeJoysticks( void )
 		SDL_SetHint(SDL_HINT_GAMECONTROLLERCONFIG, controllerConfig);
 	}
 
-	if ( SDL_InitSubSystem( SDL_INIT_GAMECONTROLLER | SDL_INIT_HAPTIC ) == -1 )
+	// Optional force feedback must not prevent controller input initialization.
+	if ( SDL_InitSubSystem( SDL_INIT_GAMECONTROLLER ) == -1 )
 	{
-		Warning("Joystick init failed -- SDL_Init(SDL_INIT_GAMECONTROLLER|SDL_INIT_HAPTIC) failed: %s.\n", SDL_GetError());
+		Warning("Joystick init failed -- SDL_Init(SDL_INIT_GAMECONTROLLER) failed: %s.\n", SDL_GetError());
 		return;
 	}
+	if ( SDL_InitSubSystem( SDL_INIT_HAPTIC ) == -1 )
+		Warning("Controller rumble unavailable: %s.\n", SDL_GetError());
 
 	m_bJoystickInitialized = true;
 
 	SDL_AddEventWatch(JoystickSDLWatcher, this);
 
 	const int totalSticks = SDL_NumJoysticks();
+#ifdef PLATFORM_UWP
+	Msg("Source UWP: SDL reports %d joystick(s).\n", totalSticks);
+#endif
 	for ( int i = 0; i < totalSticks; i++ )
 	{
 		if ( SDL_IsGameController(i) )

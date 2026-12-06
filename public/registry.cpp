@@ -117,7 +117,7 @@ void CRegistry::WriteString( const char *pKeyBase, const char *pKey, const char 
 	WriteString( pFullKey, value );
 }
 
-#ifndef POSIX
+#if !defined(POSIX) && !defined(PLATFORM_UWP)
 
 //-----------------------------------------------------------------------------
 // Purpose: 
@@ -278,7 +278,7 @@ bool CRegistry::DirectInit( const char *subDirectoryUnderValve )
 	ULONG dwDisposition;    // Type of key opening event
 
 	char szModelKey[ 1024 ];
-	wsprintf( szModelKey, "Software\\Valve\\%s", subDirectoryUnderValve );
+	Q_snprintf( szModelKey, sizeof(szModelKey), "Software\\Valve\\%s", subDirectoryUnderValve );
 
 	lResult = VCRHook_RegCreateKeyEx(
 		HKEY_CURRENT_USER,	// handle of open key 
@@ -308,7 +308,7 @@ bool CRegistry::DirectInit( const char *subDirectoryUnderValve )
 bool CRegistry::Init( const char *platformName )
 {
 	char subDir[ 512 ];
-	wsprintf( subDir, "%s\\Settings", platformName );
+	Q_snprintf( subDir, sizeof(subDir), "%s\\Settings", platformName );
 	return DirectInit( subDir );
 }
 
@@ -356,7 +356,7 @@ CRegistry::~CRegistry( void )
 //-----------------------------------------------------------------------------
 int CRegistry::ReadInt( const char *key, int defaultValue /*= 0*/ )
 {
-	return 0;
+	return defaultValue;
 }
 
 //-----------------------------------------------------------------------------
@@ -376,7 +376,7 @@ void CRegistry::WriteInt( const char *key, int value )
 //-----------------------------------------------------------------------------
 const char *CRegistry::ReadString( const char *key, const char *defaultValue /* = NULL */ )
 {
-	return 0;
+	return defaultValue;
 }
 
 //-----------------------------------------------------------------------------

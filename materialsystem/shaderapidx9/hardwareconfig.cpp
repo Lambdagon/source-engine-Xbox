@@ -533,7 +533,7 @@ void CHardwareConfig::ForceCapsToDXLevel( HardwareCaps_t *pCaps, int nDxLevel, c
 		pCaps->m_nMaxVertexTextureDimension = 0;
 		pCaps->m_bSupportsVertexTextures = false;
 		pCaps->m_bSupportsStreamOffset = true;
-		pCaps->m_bSupportsGLMixedSizeTargets = true;
+		pCaps->m_bSupportsGLMixedSizeTargets = actualCaps.m_bSupportsGLMixedSizeTargets;
 
 		if ( IsOpenGL() )
 		{

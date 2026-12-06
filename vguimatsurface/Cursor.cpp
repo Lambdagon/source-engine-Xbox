@@ -113,7 +113,7 @@ void InitCursors()
 
 #define USER_CURSOR_MASK 0x80000000
 
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 //-----------------------------------------------------------------------------
 // Purpose: Simple manager for user loaded windows cursors in vgui
 //-----------------------------------------------------------------------------
@@ -183,7 +183,7 @@ static CUserCursorManager g_UserCursors;
 
 vgui::HCursor Cursor_CreateCursorFromFile( char const *curOrAniFile, char const *pPathID )
 {
-#ifdef WIN32 
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 	return g_UserCursors.CreateCursorFromFile( curOrAniFile, pPathID );
 #else
 	return dc_user;
@@ -193,7 +193,7 @@ vgui::HCursor Cursor_CreateCursorFromFile( char const *curOrAniFile, char const 
 
 void Cursor_ClearUserCursors()
 {
-#ifdef WIN32 
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 	g_UserCursors.Shutdown();
 #endif
 }
@@ -296,7 +296,7 @@ void CursorSelect(HCursor hCursor)
 	if (s_bCursorLocked)
 		return;
 
-#if defined( WIN32 ) && !defined( USE_SDL )
+#if defined( WIN32 ) && !defined( USE_SDL ) && !defined(PLATFORM_UWP)
 	s_bCursorVisible = true;
 	switch (hCursor)
 	{
@@ -406,7 +406,7 @@ void CursorSelect(HCursor hCursor)
 //-----------------------------------------------------------------------------
 void HideHardwareCursor()
 {
-#if defined( WIN32 ) && !defined( USE_SDL )
+#if defined( WIN32 ) && !defined( USE_SDL ) && !defined(PLATFORM_UWP)
 	::SetCursor(NULL);
 #elif defined( USE_SDL )
 	//if ( s_hCurrentlySetCursor != s_pDefaultCursor[ dc_none ] )
@@ -434,7 +434,7 @@ void ActivateCurrentCursor()
 
 	if ( s_bCursorVisible || ( s_nForceCursorVisibleCount > 0 ) )
 	{
-#if defined( WIN32 ) && !defined( USE_SDL )
+#if defined( WIN32 ) && !defined( USE_SDL ) && !defined(PLATFORM_UWP)
 		::SetCursor(s_hCurrentCursor);
 #elif defined( USE_SDL )
 		if (s_hCurrentlySetCursor != s_hCurrentCursor )
@@ -486,7 +486,7 @@ void CursorSetPos( void *hwnd, int x, int y )
 
 void CursorGetPos(void *hwnd, int &x, int &y)
 {
-#if defined ( USE_SDL ) && !defined( PLATFORM_WINDOWS )
+#if defined ( USE_SDL ) && (!defined( PLATFORM_WINDOWS ) || defined(PLATFORM_UWP))
 	if ( s_bCursorVisible )
 	{
 		SDL_GetMouseState( &x, &y );

@@ -18,6 +18,9 @@
 #include <stdio.h>
 #include "interface.h"
 #include "basetypes.h"
+#if defined(PLATFORM_UWP)
+#include "tier0/uwp_platform.h"
+#endif
 #include "tier0/dbg.h"
 #include <string.h>
 #include <stdlib.h>
@@ -173,7 +176,9 @@ struct ThreadedLoadLibaryContext_t
 // wraps LoadLibraryEx() since 360 doesn't support that
 static HMODULE InternalLoadLibrary( const char *pName, Sys_Flags flags )
 {
-#if defined(_X360)
+#if defined(PLATFORM_UWP)
+	return SourceUwp::LoadModuleUTF8( pName, (flags & SYS_NOLOAD) != 0 );
+#elif defined(_X360)
 	return LoadLibrary( pName );
 #else
 	if ( flags & SYS_NOLOAD )

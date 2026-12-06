@@ -5,7 +5,7 @@
 //===========================================================================//
 
 
-#if defined( WIN32 ) 
+#if defined( WIN32 )  && !defined(PLATFORM_UWP)
 #if !defined( _X360 )
 #include <wtypes.h>
 #include <winuser.h>
@@ -31,7 +31,7 @@ static ButtonCode_t s_pVirtualKeyToButtonCode[256];
 
 static ButtonCode_t s_pSKeytoButtonCode[SK_MAX_KEYS];
 
-#if !defined( POSIX )
+#if !defined( POSIX ) && !defined(PLATFORM_UWP)
 static ButtonCode_t s_pXKeyTrans[XK_MAX_KEYS];
 #endif
 
@@ -495,7 +495,7 @@ void ButtonCode_InitKeyTranslationTable()
 	s_pVirtualKeyToButtonCode['X']			=KEY_X;
 	s_pVirtualKeyToButtonCode['Y']			=KEY_Y;
 	s_pVirtualKeyToButtonCode['Z']			=KEY_Z;
-#if !defined( POSIX )
+#if !defined( POSIX ) && !defined(PLATFORM_UWP)
 	s_pVirtualKeyToButtonCode[VK_NUMPAD0]	=KEY_PAD_0;
 	s_pVirtualKeyToButtonCode[VK_NUMPAD1]	=KEY_PAD_1;
 	s_pVirtualKeyToButtonCode[VK_NUMPAD2]	=KEY_PAD_2;
@@ -524,7 +524,7 @@ void ButtonCode_InitKeyTranslationTable()
 	s_pVirtualKeyToButtonCode[0xdc]			=KEY_BACKSLASH;
 	s_pVirtualKeyToButtonCode[0xbd]			=KEY_MINUS;
 	s_pVirtualKeyToButtonCode[0xbb]			=KEY_EQUAL;
-#if !defined( POSIX )
+#if !defined( POSIX ) && !defined(PLATFORM_UWP)
 	s_pVirtualKeyToButtonCode[VK_RETURN]	=KEY_ENTER;
 	s_pVirtualKeyToButtonCode[VK_SPACE]		=KEY_SPACE;
 	s_pVirtualKeyToButtonCode[VK_BACK]		=KEY_BACKSPACE;
@@ -568,7 +568,7 @@ void ButtonCode_InitKeyTranslationTable()
 #endif
 
 	// init the xkey translation table
-#if !defined( POSIX )
+#if !defined( POSIX ) && !defined(PLATFORM_UWP)
 	s_pXKeyTrans[XK_NULL]					= KEY_NONE;
 	s_pXKeyTrans[XK_BUTTON_UP]				= KEY_XBUTTON_UP;
 	s_pXKeyTrans[XK_BUTTON_DOWN]			= KEY_XBUTTON_DOWN;
@@ -669,7 +669,7 @@ int ButtonCode_ButtonCodeToVirtualKey( ButtonCode_t code )
 
 ButtonCode_t ButtonCode_XKeyToButtonCode( int nPort, int keyCode )
 {
-#if !defined( POSIX )
+#if !defined( POSIX ) && !defined(PLATFORM_UWP)
 	if ( keyCode < 0 || keyCode >= sizeof( s_pXKeyTrans ) / sizeof( s_pXKeyTrans[0] ) )
 	{
 		Assert( false );
@@ -867,7 +867,7 @@ void ButtonCode_UpdateScanCodeLayout( )
 	// reset the keyboard
 	memcpy( s_pScanToButtonCode, s_pScanToButtonCode_QWERTY, sizeof(s_pScanToButtonCode) );
 
-#if !defined( _X360 ) && !defined( POSIX )
+#if !defined( _X360 ) && !defined( POSIX ) && !defined(PLATFORM_UWP)
 	// fix up keyboard layout for other languages
 	HKL currentKb = ::GetKeyboardLayout( 0 );
 	HKL englishKb = ::LoadKeyboardLayout("00000409", 0);

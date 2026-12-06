@@ -10,7 +10,7 @@
 #include "cl_check_process.h"
 #include "dbg.h"
 
-#ifdef IS_WINDOWS_PC
+#if defined(IS_WINDOWS_PC) && !defined(PLATFORM_UWP)
 #include <Windows.h>
 #include <winternl.h>
 #include <stdio.h>
@@ -22,7 +22,7 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#ifdef IS_WINDOWS_PC
+#if defined(IS_WINDOWS_PC) && !defined(PLATFORM_UWP)
 
 #define HANDLE_QUERY_BUFFER_BLOCK_SIZE							( 1 * 1024 * 1024 )
 #define SystemHandleInformation									( (SYSTEM_INFORMATION_CLASS)16 )
@@ -267,7 +267,7 @@ Cleanup:
 
 int CheckOtherInstancesRunning( void )
 {
-#ifdef IS_WINDOWS_PC
+#if defined(IS_WINDOWS_PC) && !defined(PLATFORM_UWP)
 
 	BOOL bStatus = 0;
 	DWORD nLength = MAX_PATH;

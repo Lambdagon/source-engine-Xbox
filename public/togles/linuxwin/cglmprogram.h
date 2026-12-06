@@ -34,6 +34,9 @@
 
 #pragma once
 
+// CPU-side shader compiler totals; excludes driver work deferred until draw.
+void GLMGetShaderCompileStats(uint &compiles, uint &links, double &milliseconds);
+
 // good ARB program references
 // http://petewarden.com/notes/archives/2005/05/fragment_progra_2.html
 // http://petewarden.com/notes/archives/2005/06/fragment_progra_3.html

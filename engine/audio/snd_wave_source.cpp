@@ -2454,7 +2454,21 @@ CAudioSourceCache::SearchPathCache *CAudioSourceCache::CreateCacheForSearchPath(
 		eOutOfDateMethod = UTL_CACHED_FILE_USE_TIMESTAMP;
 	}
 
-	return new SearchPathCache( szCacheName, szSearchPath, eOutOfDateMethod );
+#ifdef PLATFORM_UWP
+	char normalizedPath[MAX_PATH];
+	V_strcpy_safe(normalizedPath, szSearchPath);
+	V_strlower(normalizedPath);
+	CRC32_t pathHash;
+	CRC32_Init(&pathHash);
+	CRC32_ProcessBuffer(&pathHash, normalizedPath, V_strlen(normalizedPath));
+	CRC32_Final(&pathHash);
+	V_snprintf(szCacheName, sizeof(szCacheName), "cache/audio/uwp-v1-%08x.sound.cache", (unsigned int)pathHash);
+#endif
+	SearchPathCache *pCache = new SearchPathCache( szCacheName, szSearchPath, eOutOfDateMethod );
+#ifdef PLATFORM_UWP
+	Msg("Source UWP sound cache: %s loaded_entries=%d\n", szCacheName, pCache->GetNumElements());
+#endif
+	return pCache;
 }
 
 //-----------------------------------------------------------------------------

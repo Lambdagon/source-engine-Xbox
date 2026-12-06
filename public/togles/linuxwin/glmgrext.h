@@ -33,8 +33,12 @@
 #include <OpenGL/gl.h>
 #include <OpenGL/glext.h>
 #elif defined(DX_TO_GL_ABSTRACTION)
+#ifdef WIN32
+#include "SDL_opengl.h"
+#else
 #include <GL/gl.h>
 #include <GL/glext.h>
+#endif
 #else
 #error
 #endif

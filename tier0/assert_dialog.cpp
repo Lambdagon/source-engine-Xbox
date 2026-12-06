@@ -6,6 +6,10 @@
 
 #include "pch_tier0.h"
 
+#if defined(PLATFORM_UWP)
+#include "../platform/uwp-engine/AssertDialog.inl"
+#else
+
 #include "tier0/valve_off.h"
 #ifdef _X360
 #include "xbox/xbox_console.h"
@@ -613,4 +617,6 @@ DBG_INTERFACE bool DoNewAssertDialog( const tchar *pFilename, int line, const tc
 
 	return g_bBreak;
 }
+
+#endif // PLATFORM_UWP
 

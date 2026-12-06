@@ -379,7 +379,9 @@ static bool FileSystem_GetBaseDir( char *baseDir, int baseDirLen )
 
 void LaunchVConfig()
 {
-#if defined( _WIN32 ) && !defined( _X360 )
+#if defined( PLATFORM_UWP )
+	Warning( "UWP: vconfig.exe cannot be launched; provide the -game content path at activation.\n" );
+#elif defined( _WIN32 ) && !defined( _X360 )
 	char vconfigExe[MAX_PATH];
 	FileSystem_GetExecutableDir( vconfigExe, sizeof( vconfigExe ) );
 	Q_AppendSlash( vconfigExe, sizeof( vconfigExe ) );

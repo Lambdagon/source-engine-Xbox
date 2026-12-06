@@ -11,6 +11,9 @@
 
 #ifdef IS_WINDOWS_PC
 #include <windows.h> // UUIDCreate
+#if defined( PLATFORM_UWP )
+#include <combaseapi.h>
+#endif
 #else
 #include "checksum_crc.h"
 #endif
@@ -22,7 +25,14 @@
 //-----------------------------------------------------------------------------
 void CreateUniqueId( UniqueId_t *pDest )
 {
-#ifdef IS_WINDOWS_PC
+#if defined( PLATFORM_UWP )
+	COMPILE_TIME_ASSERT( sizeof( GUID ) == sizeof( *pDest ) );
+	if ( FAILED( CoCreateGuid( reinterpret_cast<GUID *>(pDest) ) ) )
+	{
+		InvalidateUniqueId( pDest );
+		Warning( "UWP: CoCreateGuid failed\n" );
+	}
+#elif defined( IS_WINDOWS_PC )
 	Assert( sizeof( UUID ) == sizeof( *pDest ) );
 	UuidCreate( (UUID *)pDest );
 #else
@@ -56,7 +66,24 @@ bool UniqueIdFromString( UniqueId_t *pDest, const char *pBuf, int nMaxLen )
 		++pTemp;
 	}
 
-#ifdef IS_WINDOWS_PC
+#if defined( PLATFORM_UWP )
+	wchar_t wide[39] = {};
+	int length = Q_strlen( pTemp );
+	if ( length != 36 && length != 38 )
+	{
+		InvalidateUniqueId( pDest );
+		return false;
+	}
+	int offset = length == 36 ? 1 : 0;
+	if ( offset ) wide[0] = L'{';
+	for ( int i = 0; i < length; ++i ) wide[offset + i] = static_cast<unsigned char>( pTemp[i] );
+	if ( offset ) wide[37] = L'}';
+	if ( FAILED( CLSIDFromString( wide, reinterpret_cast<GUID *>(pDest) ) ) )
+	{
+		InvalidateUniqueId( pDest );
+		return false;
+	}
+#elif defined( IS_WINDOWS_PC )
 	Assert( sizeof( UUID ) == sizeof( *pDest ) );
 
 	if ( RPC_S_OK != UuidFromString( (unsigned char *)pTemp, (UUID *)pDest ) )
@@ -107,7 +134,16 @@ void UniqueIdToString( const UniqueId_t &id, char *pBuf, int nMaxLen )
 	pBuf[ 0 ] = 0;
 
 // X360TBD: Need a real UUID Implementation
-#ifdef IS_WINDOWS_PC
+#if defined( PLATFORM_UWP )
+	wchar_t wide[39] = {};
+	if ( StringFromGUID2( *reinterpret_cast<const GUID *>(&id), wide, ARRAYSIZE(wide) ) == ARRAYSIZE(wide) )
+	{
+		char narrow[37];
+		for ( int i = 0; i < 36; ++i ) narrow[i] = static_cast<char>( wide[i + 1] );
+		narrow[36] = 0;
+		Q_strncpy( pBuf, narrow, nMaxLen );
+	}
+#elif defined( IS_WINDOWS_PC )
 	UUID *self = ( UUID * )&id;
 
 	unsigned char *outstring = NULL;
@@ -129,7 +165,16 @@ void CopyUniqueId( const UniqueId_t &src, UniqueId_t *pDest )
 bool Serialize( CUtlBuffer &buf, const UniqueId_t &src )
 {
 // X360TBD: Need a real UUID Implementation
-#ifdef IS_WINDOWS_PC
+#if defined( PLATFORM_UWP )
+	if ( buf.IsText() )
+	{
+		char text[37];
+		UniqueIdToString( src, text, sizeof(text) );
+		buf.PutString( text );
+	}
+	else buf.Put( &src, sizeof(src) );
+	return buf.IsValid();
+#elif defined( IS_WINDOWS_PC )
 	if ( buf.IsText() )
 	{
 		UUID *pId = ( UUID * )&src;

@@ -7,12 +7,12 @@
 //===========================================================================//
 #ifndef INPUTSYSTEM_H
 #define INPUTSYSTEM_H
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 #pragma once
 #endif
 
 
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 #if !defined( _X360 )
 #define _WIN32_WINNT 0x502
 #include <windows.h>
@@ -20,6 +20,13 @@
 #include "xbox/xboxstubs.h"
 #include "../../dx9sdk/include/XInput.h"
 #endif
+#endif
+
+#ifdef PLATFORM_UWP
+#include <windows.h>
+#include "xbox/xboxstubs.h"
+#include "../../dx9sdk/include/XInput.h"
+typedef LRESULT (CALLBACK *WNDPROC)(HWND, UINT, WPARAM, LPARAM);
 #endif
 
 #ifdef POSIX
@@ -97,7 +104,7 @@ public:
 	virtual void SleepUntilInput( int nMaxSleepTimeMS );
 	virtual int GetPollCount() const;
 	virtual void SetCursorPosition( int x, int y );
-#if defined( WIN32 ) && !defined ( _X360 )
+#if defined( WIN32 ) && !defined ( _X360 ) && !defined(PLATFORM_UWP)
 	virtual void *GetHapticsInterfaceAddress() const;
 #else
 	virtual void *GetHapticsInterfaceAddress() const { return NULL;}	
@@ -252,7 +259,7 @@ public:
 	void ShutdownTouch( void );
 	
 
-#if defined( WIN32 ) && !defined ( _X360 )
+#if defined( WIN32 ) && !defined ( _X360 ) && !defined(PLATFORM_UWP)
 	// NVNT attaches window to novint devices
 	void AttachWindowToNovintDevices( void * hWnd );
 
@@ -325,7 +332,7 @@ public:
 	// Update and sample steam controllers
 	void PollSteamControllers( void );
 
-#if defined( PLATFORM_WINDOWS_PC )
+#if defined( PLATFORM_WINDOWS_PC ) && !defined(PLATFORM_UWP)
 	void PollInputState_Windows();
 #endif
 
@@ -445,7 +452,7 @@ public:
 	bool m_bSteamControllerActionsInitialized;		// true if our action sets and handles were successfully initialized (this doesn't mean a controller is necessarily connected, or that in-game client actions were initialized)
 	bool m_bSteamControllerActive;					// true if our action sets and handles were successfully initialized *and* that at least one controller is actually connected and switched on.
 
-#if defined( WIN32 ) && !defined ( _X360 )
+#if defined( WIN32 ) && !defined ( _X360 ) && !defined(PLATFORM_UWP)
 	// NVNT Novint device info
 	int m_nNovintDeviceCount;
 	bool m_bNovintDevices;
@@ -468,7 +475,7 @@ public:
 	CSysModule   *m_pXInputDLL;
 	CSysModule   *m_pRawInputDLL;
 	
-#if defined( WIN32 ) && !defined ( _X360 )
+#if defined( WIN32 ) && !defined ( _X360 ) && !defined(PLATFORM_UWP)
 	// NVNT falcon module
 	CSysModule	 *m_pNovintDLL;
 #endif

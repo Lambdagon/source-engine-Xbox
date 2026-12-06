@@ -1,0 +1,18 @@
+PROJECT_NAME = 'gamepadui'
+
+def build(bld):
+    source = [
+        'gamepadui_achievements.cpp', 'gamepadui_basepanel.cpp',
+        'gamepadui_button.cpp', 'gamepadui_frame.cpp',
+        'gamepadui_genericconfirmation.cpp', 'gamepadui_interface.cpp',
+        'gamepadui_mainmenu.cpp', 'gamepadui_newgame.cpp',
+        'gamepadui_savegame.cpp', 'gamepadui_options.cpp', 'gamepadui_util.cpp',
+        '../../public/vgui_controls/vgui_controls.cpp', '../../common/language.cpp',
+        '../../public/tier0/memoverride.cpp'
+    ]
+    bld.shlib(source=source, target=PROJECT_NAME, name=PROJECT_NAME,
+        includes=['.', '../../common', '../../public', '../../public/tier0',
+                  '../../public/tier1', '../../vgui2/include'],
+        defines=['GAMEPADUI_DLL', 'GAMEPADUI_GAME_HL2', 'VERSION_SAFE_STEAM_API_INTERFACES'],
+        use=['tier0', 'tier1', 'tier2', 'tier3', 'vstdlib', 'mathlib',
+             'bitmap', 'choreoobjects', 'matsys_controls', 'vgui_controls', 'vtf', 'steam_api', 'SDL2'])

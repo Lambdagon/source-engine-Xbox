@@ -36,7 +36,12 @@
 #if defined(_WIN32)
 
 #if !defined( _X360 )
+#if defined( PLATFORM_UWP )
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
 #include <winsock.h>
+#endif
 #else
 #include "winsockx.h"
 #endif

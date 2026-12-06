@@ -151,8 +151,12 @@ NULLDEVICE:
 
 	if ( !pDevice )
 	{
+#ifdef PLATFORM_UWP
+		Warning("Source UWP audio: no output device initialized; using silent/null audio. See source-stdout.log for the SDL error.\n");
+#else
 		if ( snd_firsttime )
 			DevMsg( "No sound device initialized\n" );
+#endif
 
 		return Audio_GetNullDevice();
 	}

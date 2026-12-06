@@ -5,6 +5,9 @@
 // $NoKeywords: $
 //===========================================================================//
 #define DISABLE_PROTECTED_THINGS
+#if defined(PLATFORM_UWP)
+#include "tier0/uwp_host.h"
+#endif
 
 #if defined( USE_SDL )
 #include "appframework/ilaunchermgr.h"
@@ -19,7 +22,7 @@
 #include <sys/types.h>
 #include <sys/sysctl.h>
 #endif
-
+ 
 #if defined( POSIX )
 #include <setjmp.h>
 #include <signal.h>
@@ -100,6 +103,12 @@
 #endif
 
 // memdbgon must be the last include file in a .cpp file!!!
+#ifdef PLATFORM_UWP
+#include "../platform/uwp-engine/Threads.h"
+#undef VCRHook_CreateThread
+#define VCRHook_CreateThread SourceUwp::CreateCrtThread
+#endif
+
 #include "tier0/memdbgon.h"
 #include "tier0/memalloc.h"
 
@@ -1295,7 +1304,7 @@ void CEngineAPI::ActivateSimulation( bool bActive )
 
 static void MoveConsoleWindowToFront()
 {
-#ifdef _WIN32
+#if defined( _WIN32 ) && !defined( PLATFORM_UWP )
 	// Move the window to the front.
 	HINSTANCE hInst = LoadLibrary( "kernel32.dll" );
 	if ( hInst )
@@ -1319,8 +1328,11 @@ static void MoveConsoleWindowToFront()
 //-----------------------------------------------------------------------------
 void CEngineAPI::PumpMessages()
 {
+#if defined(PLATFORM_UWP) && !defined(USE_SDL)
+    if ( !UwpPumpHostEvents() ) eng->SetQuitting( IEngine::QUIT_TODESKTOP );
+#endif
 	// This message pumping happens in SDL if SDL is enabled.
-#if defined( PLATFORM_WINDOWS ) && !defined( USE_SDL )
+#if defined( PLATFORM_WINDOWS ) && !defined( USE_SDL ) && !defined( PLATFORM_UWP )
 	MSG msg;
 	while ( PeekMessage( &msg, NULL, 0, 0, PM_REMOVE ) )
 	{
@@ -1367,6 +1379,9 @@ void CEngineAPI::PumpMessages()
 //-----------------------------------------------------------------------------
 void CEngineAPI::PumpMessagesEditMode( bool &bIdle, long &lIdleCount )
 {
+#if defined(PLATFORM_UWP)
+	Error( "not allowed with UWP!" );
+#else
 
 	if ( bIdle && !g_pHammer->HammerOnIdle( lIdleCount++ ) )
 	{
@@ -1411,6 +1426,7 @@ void CEngineAPI::PumpMessagesEditMode( bool &bIdle, long &lIdleCount )
 	SetupFPUControlWord();
 
 	game->DispatchAllStoredGameMessages();
+#endif // PLATFORM_UWP
 }
 
 //-----------------------------------------------------------------------------

@@ -25,7 +25,7 @@ def build(bld):
 		'../public/tier0/memoverride.cpp'
 	]
 
-	if bld.env.DEST_OS == 'win32':
+	if bld.env.DEST_OS == 'win32' and not bld.env.UWP:
 		source += [
 			'novint.cpp'
 		]

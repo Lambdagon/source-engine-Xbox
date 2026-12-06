@@ -396,7 +396,12 @@ INLINE_ON_PS3 unsigned CThread::Resume()
 // Force hard-termination of thread.  Used for critical failures.
 INLINE_ON_PS3 bool CThread::Terminate(int exitCode)
 {
-#if defined( _X360 )
+#if defined( PLATFORM_UWP )
+	// UWP has no TerminateThread. Preserve the live handle and report failure;
+	// owners must negotiate shutdown and Join(), as required by ~CThread().
+	Warning( "CThread::Terminate is unsupported in UWP; request worker exit and Join instead.\n" );
+	return false;
+#elif defined( _X360 )
 	AssertMsg( 0, "Cannot terminate a thread on the Xbox!" );
 	return false;
 #elif defined( _WIN32 )
@@ -602,7 +607,13 @@ INLINE_ON_PS3 void* CThread::ThreadProc(LPVOID pv)
 	else
 	{
 #if defined( _WIN32 )
+#if defined( PLATFORM_UWP )
+		// AppContainer crash reporting belongs to the OS. Let exceptions propagate
+		// instead of routing through the desktop DbgHelp/minidump implementation.
+		ThreadProcRunWithMinidumpHandler( pv );
+#else
 		CatchAndWriteMiniDumpForVoidPtrFn( ThreadProcRunWithMinidumpHandler, pv, false );
+#endif
 #else
 		pInit->pThread->m_result = pInit->pThread->Run();
 #endif

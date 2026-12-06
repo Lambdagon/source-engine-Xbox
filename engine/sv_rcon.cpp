@@ -7,7 +7,11 @@
 
 #if defined(_WIN32)
 #if !defined(_X360)
+#if defined( PLATFORM_UWP )
+#include <winsock2.h>
+#else
 #include <winsock.h>
+#endif
 #endif
 #undef SetPort // winsock screws with the SetPort string... *sigh*
 #define socklen_t int

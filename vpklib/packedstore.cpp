@@ -24,6 +24,9 @@
 #endif
 
 // memdbgon must be the last include file in a .cpp file!!!
+#ifdef PLATFORM_UWP
+#include "../platform/uwp-engine/ZipPlatform.h"
+#endif
 #include "tier0/memdbgon.h"
 
 

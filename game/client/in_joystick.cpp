@@ -107,6 +107,18 @@ static ConVar joy_movement_stick("joy_movement_stick", "0", FCVAR_ARCHIVE | FCVA
 
 static ConVar joy_xcontroller_cfg_loaded( "joy_xcontroller_cfg_loaded", "0", FCVAR_ARCHIVE, "If 0, the 360controller.cfg file will be executed on startup & option changes." );
 
+#ifdef PLATFORM_UWP
+static ConVar uwp_controller_defaults_version("uwp_controller_defaults_version", "0", FCVAR_ARCHIVE);
+CON_COMMAND(uwp_controller_defaults, "Install the UWP controller profile once; preserve subsequent user changes.")
+{
+	if (uwp_controller_defaults_version.GetInt() < 2)
+	{
+		engine->ClientCmd_Unrestricted("exec source_uwp_controller.cfg");
+		uwp_controller_defaults_version.SetValue(2);
+	}
+}
+#endif
+
 extern ConVar lookspring;
 extern ConVar cl_forwardspeed;
 extern ConVar lookstrafe;
@@ -534,11 +546,16 @@ void CInput::Joystick_Advanced(void)
 	{
 		if ( joy_xcontroller_cfg_loaded.GetInt() < 2 )
 		{
+#ifdef PLATFORM_UWP
+			// SDL axes differ from the desktop Windows/XInput profile.
+			engine->ClientCmd_Unrestricted( "exec source_uwp_controller.cfg" );
+#else
 			engine->ClientCmd_Unrestricted( "exec 360controller.cfg" );
 			if ( IsLinux () )
 			{
 				engine->ClientCmd_Unrestricted( "exec 360controller-linux.cfg" );
 			}
+#endif
 			joy_xcontroller_cfg_loaded.SetValue( 2 );
 		}
 	}
@@ -852,7 +869,11 @@ void CInput::JoyStickMove( float frametime, CUserCmd *cmd )
 	cmd->mousedx = angle;
 
 	// apply look control
-	if ( IsX360() || in_jlook.state & 1 )
+	if ( IsX360() || in_jlook.state & 1
+#ifdef PLATFORM_UWP
+        || (in_joystick.GetBool() && inputsystem->GetJoystickCount() > 0)
+#endif
+        )
 	{
 		float angle = 0;
 		if ( JOY_ABSOLUTE_AXIS == gameAxes[GAME_AXIS_PITCH].controlType )

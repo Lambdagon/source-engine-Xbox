@@ -1002,7 +1002,9 @@ void CVideoMode_Common::DrawStartupGraphic()
 //-----------------------------------------------------------------------------
 void CVideoMode_Common::BlitGraphicToHDCWithAlpha(HDC hdc, byte *rgba, int imageWidth, int imageHeight, int x0, int y0, int x1, int y1)
 {
-#ifdef WIN32
+#if defined(PLATFORM_UWP)
+	return; // Desktop loading-window HDC drawing is unused by CoreWindow.
+#elif defined(WIN32)
     if ( IsX360() )
         return;
 
@@ -1054,7 +1056,9 @@ void CVideoMode_Common::InvalidateWindow()
 
 void CVideoMode_Common::DrawNullBackground( void *hHDC, int w, int h )
 {
-#ifdef WIN32
+#if defined(PLATFORM_UWP)
+    return; // No desktop GDI loading window in UWP.
+#elif defined(WIN32)
     if ( IsX360() )
         return;
 
@@ -1178,6 +1182,9 @@ typedef GUID UUID;
 //-----------------------------------------------------------------------------
 void CVideoMode_Common::BlitGraphicToHDC(HDC hdc, byte *rgba, int imageWidth, int imageHeight, int x0, int y0, int x1, int y1)
 {
+#ifdef PLATFORM_UWP
+    return;
+#else
     if ( IsX360() )
         return;
 
@@ -1306,6 +1313,7 @@ void CVideoMode_Common::BlitGraphicToHDC(HDC hdc, byte *rgba, int imageWidth, in
     COM_TimestampedLog( "BlitGraphicToHDC: new ver took %.4f", elapsed );
 #else
     Assert( !"Impl me" );
+#endif
 #endif
 }
 

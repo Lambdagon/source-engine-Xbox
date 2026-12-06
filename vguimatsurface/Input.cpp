@@ -5,7 +5,7 @@
 //
 //===========================================================================//
 
-#if defined( WIN32 ) && !defined( _X360 )
+#if defined( WIN32 ) && !defined( _X360 ) && !defined(PLATFORM_UWP)
 #include <windows.h>
 #include <zmouse.h>
 #endif
@@ -65,7 +65,7 @@ void InitInput()
 
 
 static bool s_bInputEnabled = true;
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 //-----------------------------------------------------------------------------
 // Translates actual keys into VGUI ids
 //-----------------------------------------------------------------------------
@@ -306,7 +306,7 @@ void EnableInput( bool bEnable )
 }
 
 
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 //-----------------------------------------------------------------------------
 // Hooks input listening up to a window
 //-----------------------------------------------------------------------------

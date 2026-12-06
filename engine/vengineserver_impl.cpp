@@ -138,7 +138,11 @@ void SeedRandomNumberGenerator( bool random_invariant )
 	if (!random_invariant)
 	{
 		long iSeed;
+#if defined( NO_VCR )
+		iSeed = static_cast<long>( time( NULL ) );
+#else
 		g_pVCR->Hook_Time( &iSeed );
+#endif
 		float flAppTime = Plat_FloatTime();
 		ThreadId_t threadId = ThreadGetCurrentId();
 

@@ -24,7 +24,9 @@ def build(bld):
 		#'osxfont.cpp',			[$OSXALL]
 	]
 	
-	if bld.env.DEST_OS == 'win32':
+	if bld.env.UWP:
+		source += ['../../platform/uwp-engine/Font.cpp']
+	elif bld.env.DEST_OS == 'win32':
 		source += [
 			'Win32Font.cpp'
 		]

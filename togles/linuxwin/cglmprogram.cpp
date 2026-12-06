@@ -58,6 +58,12 @@ static CCycleCount	gShaderCompileQueryTime;
 static CCycleCount	gShaderLinkTime;
 static int			gShaderLinkCount = 0;
 static CCycleCount	gShaderLinkQueryTime;
+void GLMGetShaderCompileStats(uint &compiles, uint &links, double &milliseconds)
+{
+	compiles = gShaderCompileCount;
+	links = gShaderLinkCount;
+	milliseconds = double(gShaderCompileTime.GetMilliseconds()) + double(gShaderLinkTime.GetMilliseconds());
+}
 CON_COMMAND( gl_shader_compile_time_dump, "Dump  stats shader compile time." )
 {
 	ConMsg( "Shader Compile Time: %u ms (Count: %d) / Query: %u ms \n", (uint32)gShaderCompileTime.GetMilliseconds(), gShaderCompileCount, (uint32)gShaderCompileQueryTime.GetMilliseconds() );

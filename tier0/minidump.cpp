@@ -9,7 +9,9 @@
 #include "tier0/minidump.h"
 #include "tier0/platform.h"
 
-#if defined( _WIN32 ) && !defined( _X360 )
+#if defined(PLATFORM_UWP)
+#include "../platform/uwp-engine/Minidump.inl"
+#elif defined( _WIN32 ) && !defined( _X360 )
 
 #if _MSC_VER >= 1300
 #include "tier0/valve_off.h"
@@ -426,10 +428,22 @@ static const char *GetExceptionCodeName( unsigned long code )
 	return "crash";
 }
 
+static int WriteMiniDumpExceptionFilter( unsigned int code, _EXCEPTION_POINTERS *pExceptionInfo, ECatchAndWriteMinidumpAction action )
+{
+	g_pfnWriteMiniDump( code, pExceptionInfo, GetExceptionCodeName( code ) );
+	if ( action == k_ECatchAndWriteMiniDumpReThrow )
+	{
+		g_bInException = false;
+		return EXCEPTION_CONTINUE_SEARCH;
+	}
+	return EXCEPTION_EXECUTE_HANDLER;
+}
+
 int CatchAndWriteMiniDump_Impl( CatchAndWriteContext_t &ctx )
 {
-	// Sorry, this is the only action currently implemented!
-	Assert( ctx.m_eAction == k_ECatchAndWriteMiniDumpAbort );
+	Assert( ctx.m_eAction == k_ECatchAndWriteMiniDumpAbort ||
+		ctx.m_eAction == k_ECatchAndWriteMiniDumpReThrow ||
+		ctx.m_eAction == k_ECatchAndWriteMiniDumpIgnore );
 
 	if ( Plat_IsInDebugSession() )
 	{
@@ -445,9 +459,12 @@ int CatchAndWriteMiniDump_Impl( CatchAndWriteContext_t &ctx )
 	{
 		return ctx.Invoke();
 	}
-	__except ( g_pfnWriteMiniDump( GetExceptionCode(), GetExceptionInformation(), GetExceptionCodeName( GetExceptionCode() ) ), EXCEPTION_EXECUTE_HANDLER )
+	__except ( WriteMiniDumpExceptionFilter( GetExceptionCode(), GetExceptionInformation(), ctx.m_eAction ) )
 	{
-		TerminateProcess( GetCurrentProcess(), EXIT_FAILURE ); // die, die RIGHT NOW! (don't call exit() so destructors will not get run)
+		if ( ctx.m_eAction != k_ECatchAndWriteMiniDumpIgnore )
+		{
+			TerminateProcess( GetCurrentProcess(), EXIT_FAILURE ); // don't run destructors after a fatal exception
+		}
 	}
 
 	// if we get here, we definitely are not in an exception handler

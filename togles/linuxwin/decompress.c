@@ -1,5 +1,12 @@
 #include <stdint.h>
 #include <stddef.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+#include "decompress.h"
+#ifdef __cplusplus
+}
+#endif
 
 /*
 DXT1/DXT3/DXT5 texture decompression

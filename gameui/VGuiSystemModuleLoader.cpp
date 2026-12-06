@@ -125,6 +125,9 @@ bool CVGuiSystemModuleLoader::InitializeAllModules(CreateInterfaceFn *factorylis
 //-----------------------------------------------------------------------------
 bool CVGuiSystemModuleLoader::LoadPlatformModules(CreateInterfaceFn *factorylist, int factorycount, bool useSteamModules)
 {
+#if defined(PLATFORM_UWP)
+    return true;
+#endif
 	if ( IsX360() )
 	{
 		// not valid for 360

@@ -74,6 +74,10 @@
 #endif
 
 // memdbgon must be the last include file in a .cpp file!!!
+#ifdef PLATFORM_UWP
+#include "../platform/uwp-engine/Memory.h"
+#define getpid() static_cast<int>(GetCurrentProcessId())
+#endif
 #include "tier0/memdbgon.h"
 
 #define ONE_HUNDRED_TWENTY_EIGHT_MB	(128 * 1024 * 1024)
@@ -335,7 +339,10 @@ void Sys_Printf(char *fmt, ...)
 
 bool Sys_MessageBox(const char *title, const char *info, bool bShowOkAndCancel)
 {
-#ifdef _WIN32
+#if defined(PLATFORM_UWP)
+	Warning("%s: %s\n", title, info);
+	return !bShowOkAndCancel;
+#elif defined(_WIN32)
 
 	if ( IDOK == ::MessageBox( NULL, title, info, MB_ICONEXCLAMATION | ( bShowOkAndCancel ? MB_OKCANCEL : MB_OK ) ) )
 	{
@@ -415,7 +422,7 @@ void Sys_Error_Internal( bool bMinidump, const char *error, va_list argsList )
 		!CommandLine()->FindParm( "-nomessagebox" ) &&
 		!CommandLine()->FindParm( "-nocrashdialog" ) )
 	{
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 		::MessageBox( NULL, text, "Engine Error", MB_OK | MB_TOPMOST );
 #elif defined( USE_SDL )
 		Sys_MessageBox( "Engine Error", text, false );
@@ -1527,7 +1534,7 @@ void Sys_CreateFileAssociations( int count, FileAssociationInfo *list )
 
 void Sys_NoCrashDialog()
 {
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 	::SetErrorMode(SetErrorMode(SEM_NOGPFAULTERRORBOX) | SEM_NOGPFAULTERRORBOX);
 #endif
 }

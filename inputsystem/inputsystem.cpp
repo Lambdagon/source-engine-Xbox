@@ -31,7 +31,7 @@ EXPOSE_SINGLE_INTERFACE_GLOBALVAR( CInputSystem, IInputSystem,
 						INPUTSYSTEM_INTERFACE_VERSION, g_InputSystem );
 
 
-#if defined( WIN32 ) && !defined( _X360 )
+#if defined( WIN32 ) && !defined( _X360 ) && !defined(PLATFORM_UWP)
 typedef BOOL (WINAPI *RegisterRawInputDevices_t)
 (
 	PCRAWINPUTDEVICE pRawInputDevices,
@@ -84,7 +84,7 @@ CInputSystem::CInputSystem()
 	m_pXInputDLL = NULL;
 	m_pRawInputDLL = NULL;
 
-#if defined ( _WIN32 ) && !defined ( _X360 )
+#if defined ( _WIN32 ) && !defined ( _X360 ) && !defined(PLATFORM_UWP)
 	// NVNT DLL
 	m_pNovintDLL = NULL;
 #endif
@@ -112,7 +112,7 @@ CInputSystem::~CInputSystem()
 		m_pRawInputDLL = NULL;
 	}
 
-#if defined ( _WIN32 ) && !defined ( _X360 )
+#if defined ( _WIN32 ) && !defined ( _X360 ) && !defined(PLATFORM_UWP)
 	// NVNT DLL unload
 	if ( m_pNovintDLL )
 	{
@@ -135,7 +135,7 @@ InitReturnVal_t CInputSystem::Init()
 	m_StartupTimeTick = Plat_MSTime();
 
 
-#if !defined( POSIX )
+#if !defined( POSIX ) && !defined(PLATFORM_UWP)
 	if ( IsPC() )
 	{
 		m_uiMouseWheel = RegisterWindowMessage( "MSWHEEL_ROLLMSG" );
@@ -177,7 +177,7 @@ InitReturnVal_t CInputSystem::Init()
 			joy_xcontroller_found.SetValue( 1 );
 
 
-#if defined( PLATFORM_WINDOWS_PC )
+#if defined( PLATFORM_WINDOWS_PC ) && !defined(PLATFORM_UWP)
 		// NVNT try and load and initialize through the haptic dll, but only if the drivers are installed
 		HMODULE hdl = LoadLibraryEx( "hdl.dll", NULL, LOAD_LIBRARY_AS_DATAFILE );
 
@@ -241,7 +241,7 @@ bool CInputSystem::Connect( CreateInterfaceFn factory )
 //-----------------------------------------------------------------------------
 void CInputSystem::Shutdown()
 {
-#if !defined( POSIX )
+#if !defined( POSIX ) && !defined(PLATFORM_UWP)
 	if ( m_hEvent != NULL )
 	{
 		CloseHandle( m_hEvent );
@@ -263,7 +263,7 @@ void CInputSystem::Shutdown()
 //-----------------------------------------------------------------------------
 void CInputSystem::SleepUntilInput( int nMaxSleepTimeMS )
 {
-#if defined( _WIN32 ) && !defined( USE_SDL )
+#if defined( _WIN32 ) && !defined( USE_SDL ) && !defined(PLATFORM_UWP)
 	if ( nMaxSleepTimeMS < 0 )
 	{
 		nMaxSleepTimeMS = INFINITE;
@@ -282,7 +282,7 @@ void CInputSystem::SleepUntilInput( int nMaxSleepTimeMS )
 //-----------------------------------------------------------------------------
 // Callback to call into our class
 //-----------------------------------------------------------------------------
-#if defined( PLATFORM_WINDOWS )
+#if defined( PLATFORM_WINDOWS ) && !defined(PLATFORM_UWP)
 static LRESULT CALLBACK InputSystemWindowProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
 {
 	return g_InputSystem.WindowProc( hwnd, uMsg, wParam, lParam );
@@ -302,14 +302,14 @@ void CInputSystem::AttachToWindow( void* hWnd )
 		return;
 	}
 
-#if defined( PLATFORM_WINDOWS )
+#if defined( PLATFORM_WINDOWS ) && !defined(PLATFORM_UWP)
 	m_ChainedWndProc = (WNDPROC)GetWindowLongPtrW( (HWND)hWnd, GWLP_WNDPROC );
 	SetWindowLongPtrW( (HWND)hWnd, GWLP_WNDPROC, (LONG_PTR)InputSystemWindowProc );
 #endif
 
 	m_hAttachedHWnd = (HWND)hWnd;
 
-#if defined( PLATFORM_WINDOWS_PC ) && !defined( USE_SDL )
+#if defined( PLATFORM_WINDOWS_PC ) && !defined( USE_SDL ) && !defined(PLATFORM_UWP)
 	// NVNT inform novint devices of window
 	AttachWindowToNovintDevices( hWnd );
 
@@ -348,7 +348,7 @@ void CInputSystem::DetachFromWindow( )
 
 	ResetInputState();
 
-#if defined( PLATFORM_WINDOWS )
+#if defined( PLATFORM_WINDOWS ) && !defined(PLATFORM_UWP)
 	if ( m_ChainedWndProc )
 	{
 		SetWindowLongPtrW( m_hAttachedHWnd, GWLP_WNDPROC, (LONG_PTR)m_ChainedWndProc );
@@ -356,7 +356,7 @@ void CInputSystem::DetachFromWindow( )
 	}
 #endif
 
-#if defined( PLATFORM_WINDOWS_PC )
+#if defined( PLATFORM_WINDOWS_PC ) && !defined(PLATFORM_UWP)
 	// NVNT inform novint devices loss of window
 	DetachWindowFromNovintDevices( );
 #endif
@@ -544,7 +544,7 @@ void CInputSystem::PostButtonReleasedEvent( InputEventType_t nType, int nTick, B
 //-----------------------------------------------------------------------------
 void CInputSystem::ProcessEvent( UINT uMsg, WPARAM wParam, LPARAM lParam )
 {
-#if !defined( POSIX )
+#if !defined( POSIX ) && !defined(PLATFORM_UWP)
 	// To prevent subtle input timing bugs, all button events must be fed 
 	// through the window proc once per frame, same as the keyboard and mouse.
 	HWND hWnd = GetFocus();
@@ -583,7 +583,7 @@ void CInputSystem::CopyInputState( InputState_t *pDest, const InputState_t &src,
 }
 
 
-#if defined( PLATFORM_WINDOWS_PC )
+#if defined( PLATFORM_WINDOWS_PC ) && !defined(PLATFORM_UWP)
 void CInputSystem::PollInputState_Windows()
 {
 	if ( m_bPumpEnabled )
@@ -885,7 +885,7 @@ void CInputSystem::PollInputState()
 	// the LastPollTick not updated (not 100% sure though)
 	m_nLastPollTick = m_nLastSampleTick;
 
-#if defined( PLATFORM_WINDOWS_PC )
+#if defined( PLATFORM_WINDOWS_PC ) && !defined(PLATFORM_UWP)
 	PollInputState_Windows();
 #endif
 
@@ -940,7 +940,7 @@ void CInputSystem::SampleDevices( void )
 
 	PollJoystick();
 
-#if defined( PLATFORM_WINDOWS_PC )
+#if defined( PLATFORM_WINDOWS_PC ) && !defined(PLATFORM_UWP)
 	// NVNT if we have device/s poll them.
 	if ( m_bNovintDevices )
 	{
@@ -964,7 +964,7 @@ void CInputSystem::SetPrimaryUserId( int userId )
 	{
 		m_PrimaryUserId = userId;
 	}
-#if !defined(POSIX)
+#if !defined(POSIX) && !defined(PLATFORM_UWP)
 	XBX_SetPrimaryUserId( m_PrimaryUserId );
 #endif
 	ConMsg("PrimaryUserId is %d\n", m_PrimaryUserId );
@@ -1089,7 +1089,7 @@ void CInputSystem::PostUserEvent( const InputEvent_t &event )
 //-----------------------------------------------------------------------------
 inline LRESULT CInputSystem::ChainWindowMessage( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
 {
-#if !defined( POSIX )
+#if !defined( POSIX ) && !defined(PLATFORM_UWP)
 	if ( m_ChainedWndProc )
 		return CallWindowProc( m_ChainedWndProc, hwnd, uMsg, wParam, lParam );
 #endif
@@ -1134,7 +1134,7 @@ int CInputSystem::ButtonMaskFromMouseWParam( WPARAM wParam, ButtonCode_t code, b
 {
 	int nButtonMask = 0;
 
-#if defined( PLATFORM_WINDOWS )
+#if defined( PLATFORM_WINDOWS ) && !defined(PLATFORM_UWP)
 	if ( wParam & MK_LBUTTON )
 	{
 		nButtonMask |= 1;
@@ -1204,7 +1204,7 @@ void CInputSystem::SetCursorPosition( int x, int y )
 	if ( !m_hAttachedHWnd )
 		return;
 
-#if defined( PLATFORM_WINDOWS )
+#if defined( PLATFORM_WINDOWS ) && !defined(PLATFORM_UWP)
 	POINT pt;
 	pt.x = x; pt.y = y;
 	ClientToScreen( (HWND)m_hAttachedHWnd, &pt );
@@ -1267,7 +1267,7 @@ void CInputSystem::UpdateMousePositionState( InputState_t &state, short x, short
 //-----------------------------------------------------------------------------
 LRESULT CInputSystem::WindowProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam )
 {
-#if defined( PLATFORM_WINDOWS ) // We use this even for SDL to handle mouse move.
+#if defined( PLATFORM_WINDOWS ) // We use this even for SDL to handle mouse move. && !defined(PLATFORM_UWP)
 	if ( !m_bEnabled )
 		return ChainWindowMessage( hwnd, uMsg, wParam, lParam );
 
@@ -1456,7 +1456,7 @@ LRESULT CInputSystem::WindowProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lP
 		}
 		break;
 
-#if defined( PLATFORM_WINDOWS_PC )
+#if defined( PLATFORM_WINDOWS_PC ) && !defined(PLATFORM_UWP)
 	case WM_INPUT:
 		{
 			if ( m_bRawInputSupported )
@@ -1490,7 +1490,7 @@ LRESULT CInputSystem::WindowProc( HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lP
 
 	}
 	
-#if defined( PLATFORM_WINDOWS_PC ) && !defined( USE_SDL )
+#if defined( PLATFORM_WINDOWS_PC ) && !defined( USE_SDL ) && !defined(PLATFORM_UWP)
 	// Can't put this in the case statement, it's not constant
 	if ( uMsg == m_uiMouseWheel )
 	{

@@ -286,6 +286,7 @@ inline void *valve_calloc_check_oom( size_t num, size_t size )
 	return ptr;
 }
 
+#if !defined( _WIN32 )
 inline void *valve_memalign_check_oom( size_t alignment, size_t size )
 {
 	void *ptr = memalign( alignment, size );
@@ -293,6 +294,7 @@ inline void *valve_memalign_check_oom( size_t alignment, size_t size )
 		MemAllocOOMError(size);
 	return ptr;
 }
+#endif
 
 inline void *valve_aligned_malloc_check_oom( size_t size, size_t alignment )
 {
@@ -308,7 +310,9 @@ inline void *valve_aligned_malloc_check_oom( size_t size, size_t alignment )
 #define malloc valve_malloc_check_oom
 #define realloc valve_realloc_check_oom
 #define calloc valve_calloc_check_oom
+#if !defined( _WIN32 )
 #define memalign valve_memalign_check_oom
+#endif
 #define _aligned_malloc valve_aligned_malloc_check_oom
 
 #endif // !STEAM && !NO_MALLOC_OVERRIDE

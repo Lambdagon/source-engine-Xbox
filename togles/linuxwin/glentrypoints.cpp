@@ -250,7 +250,7 @@ static int GetOpenGLVersionPatch()
 static bool CheckBaseOpenGLVersion()
 {
 	const int NEED_MAJOR = 3;
-	const int NEED_MINOR = 2;
+	const int NEED_MINOR = 0; // This backend targets OpenGL ES 3.0.
 	const int NEED_PATCH = 0;
 
 	int major, minor, patch;
@@ -290,7 +290,7 @@ static bool CheckOpenGLExtension_internal(const char *ext, const int coremajor, 
 	while ((extensions) && (*extensions))
 	{
 		const char *ptr = strstr(extensions, ext);
-#if _WIN32
+#if defined(_WIN32) && !defined(TOGLES)
 		if (!ptr)
 		{
 			static CDynamicFunctionOpenGL< true, const char *( _APIENTRY *)( ), const char * > wglGetExtensionsStringEXT("wglGetExtensionsStringEXT");
@@ -386,6 +386,8 @@ COpenGLEntryPoints::COpenGLEntryPoints()
 
 	pszString = ( const char * )glGetString(GL_VERSION);
 	m_pGLDriverStrings[cGLVersionString] = strdup( pszString ? pszString : "" );
+	printf("GL renderer: %s; version: %s\n", m_pGLDriverStrings[cGLRendererString], m_pGLDriverStrings[cGLVersionString]);
+	fflush(stdout);
 
 	pszString = ( const char * )glGetString(GL_EXTENSIONS);
 	m_pGLDriverStrings[cGLExtensionsString] = strdup( pszString ? pszString : "" );

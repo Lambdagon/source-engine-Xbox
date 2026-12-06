@@ -140,7 +140,11 @@ using namespace vgui;
 
 unsigned long GetRam()
 {
-#ifdef WIN32
+#if defined(PLATFORM_UWP)
+	MEMORYSTATUSEX stat = {};
+	stat.dwLength = sizeof(stat);
+	return GlobalMemoryStatusEx(&stat) ? static_cast<unsigned long>(stat.ullTotalPhys / (1024 * 1024)) : 0;
+#elif defined(WIN32)
 	MEMORYSTATUS stat;
 	GlobalMemoryStatus( &stat );
 	return (stat.dwTotalPhys / (1024 * 1024));

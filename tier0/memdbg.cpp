@@ -262,13 +262,15 @@ inline int WalkStack( void **ppAddresses, int nMaxAddresses, int nSkip = 0 )
 // eventually when we write our own allocator, we can kill this
 struct CrtDbgMemHeader_t
 {
-	unsigned char m_Reserved[8];
+	unsigned char m_Reserved[2 * sizeof( void * )]; // CRT next/previous block pointers
 	const char *m_pFileName;
 	int			m_nLineNumber;
 	unsigned char m_Reserved2[16];
 };
 
-struct DbgMemHeader_t
+// The user allocation starts immediately after this header. Its size must
+// preserve malloc's 16-byte alignment on both 32-bit and 64-bit builds.
+struct DECL_ALIGN(16) DbgMemHeader_t
 #if !defined( _DEBUG ) || defined( POSIX )
 	: CrtDbgMemHeader_t
 #endif
@@ -276,6 +278,8 @@ struct DbgMemHeader_t
 	size_t nLogicalSize;
 	byte reserved[12];	// MS allocator always returns mem aligned on 16 bytes, which some of our code depends on
 };
+
+COMPILE_TIME_ASSERT( sizeof( DbgMemHeader_t ) % 16 == 0 );
 
 //-----------------------------------------------------------------------------
 

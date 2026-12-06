@@ -47,6 +47,11 @@ void GLMRendererInfo::Init( GLMRendererInfoFields *info )
         // If you haven't created a GL context by now (and initialized gGL), you're about to crash.
 
         m_info.m_hasMixedAttachmentSizes = gGL->m_bHave_GL_EXT_framebuffer_object;
+#ifdef TOGLES
+        // GLES FBO support does not imply desktop ARB_fbo's relaxed sizes.
+        // ANGLE requires the depth buffer to match the color attachment.
+        m_info.m_hasMixedAttachmentSizes = false;
+#endif
         m_info.m_hasBGRA = gGL->m_bHave_GL_EXT_vertex_array_bgra;
 
         // !!! FIXME: what do these do on the Mac?

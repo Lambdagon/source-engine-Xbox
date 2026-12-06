@@ -25,8 +25,12 @@
 // DX9AsmToGL2.cpp
 //------------------------------------------------------------------------------
 // Immediately include gl.h, etc. here to avoid compilation warnings.
+#ifdef WIN32
+#include "SDL_opengl.h"
+#else
 #include <GL/gl.h>
 #include <GL/glext.h>
+#endif
 
 #include "togles/rendermechanism.h"
 #include "tier0/dbg.h"

@@ -1,6 +1,9 @@
 #include "interface.h"
 
 #define MINIMP3_IMPLEMENTATION
+#if defined(PLATFORM_UWP)
+#define MINIMP3_NO_STDIO
+#endif
 #include "minimp3_ex.h"
 #include "vaudio/ivaudio.h"
 

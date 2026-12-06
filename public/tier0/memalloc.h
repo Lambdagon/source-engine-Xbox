@@ -517,6 +517,40 @@ inline void *MemAlloc_ReallocAligned( void *ptr, size_t size, size_t align )
 	MemAlloc_CheckAlloc( ptr_new_aligned, size ); 
 	return ptr_new_aligned;
 }
+#elif defined( _WIN32 ) && defined( NO_MALLOC_OVERRIDE )
+
+// AppContainer builds can use the UWP CRT without loading the desktop tier0
+// allocator. Keep aligned allocations paired with the matching CRT free/realloc.
+inline void MemAlloc_CheckAlloc( void *ptr, size_t size )
+{
+	if ( !ptr && size )
+		MemAllocOOMError( size );
+}
+inline void *MemAlloc_Alloc( size_t size, const char * = NULL, int = 0 )
+{
+	void *ptr = malloc( size );
+	MemAlloc_CheckAlloc( ptr, size );
+	return ptr;
+}
+inline void MemAlloc_Free( void *ptr, const char * = NULL, int = 0 ) { free( ptr ); }
+inline void *MemAlloc_AllocAligned( size_t size, size_t alignment, const char * = NULL, int = 0 )
+{
+	void *ptr = _aligned_malloc( size, alignment );
+	MemAlloc_CheckAlloc( ptr, size );
+	return ptr;
+}
+inline void *MemAlloc_AllocAlignedFileLine( size_t size, size_t alignment, const char *file = NULL, int line = 0 )
+{
+	return MemAlloc_AllocAligned( size, alignment, file, line );
+}
+inline void MemAlloc_FreeAligned( void *ptr, const char * = NULL, int = 0 ) { _aligned_free( ptr ); }
+inline void *MemAlloc_ReallocAligned( void *ptr, size_t size, size_t alignment )
+{
+	void *resized = _aligned_realloc( ptr, size, alignment );
+	MemAlloc_CheckAlloc( resized, size );
+	return resized;
+}
+
 #else
 #define MemAlloc_GetDebugInfoSize() g_pMemAlloc->GetDebugInfoSize()
 #define MemAlloc_SaveDebugInfo( pvDebugInfo ) g_pMemAlloc->SaveDebugInfo( pvDebugInfo )

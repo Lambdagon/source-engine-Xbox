@@ -1,6 +1,44 @@
-# Xbox One Source Engine
+# Source Engine on the Xbox one! 
 
-This is a WIP project of the Source Engine running on the Xbox one natively in dev mode. 
+This is a WIP project of the Source Engine running on the Xbox one and Series consoles natively. 
+
+# Requirements:
+- An Xbox one or Series console with developer mode activated (currently only tested on the day one xbox one model and a series X) 
+- A copy of Half-Life 2 on steam (This project does not ship any of the games assets for what should be obvious reasons)
+- Git, Python 3.11+, PowerShell 7, CMake and Ninja.
+- Visual Studio 2022 with C++/UWP tools (including C++/CX) and Windows SDK **10.0.26100.0**.
+- **Half-Life 2** and **Source SDK Base 2013 Singleplayer** through Steam. 
+
+SDK Base is only needed when building*
+
+# Building for UWP (WIP INSTRUCTIONS) 
+
+Open PowerShell in this repos folder and run:
+
+```powershell
+git submodule update --init --recursive
+.\build-xbox.cmd
+```
+
+Other dependencies *should* download automatically into the `dependencies` folder inside this repository.
+The first build can take a while. As of right now this does expect your HL2 and SDK2013 SinglPlayer installs to be in the default locations 
+
+## Installing on Xbox
+
+1. Start Xbox Developer Mode and open le Xbox Device Portal on your PC.
+2. Install `build\uwp-hl2\dist\SourceHL2Uwp-x64.appx` from the Apps page.
+3. Set the app type to **Game** (IMPORTANT, WILL RUN WORSE IF NOT SET TO THIS!!!!!) 
+4. In the  Device Portal's File explorer, open the **LocalState** folder for HL2UWP.
+5. Copy both `hl2` and `platform` folders from your own copy of Half-Life 2 into the `content` folder:
+
+```text
+LocalState/content/hl2/
+LocalState/content/platform/
+```
+
+You may need to re-open the game after running it once. Performance is still a work in progress.
+
+## Original readme below:
 
 # Source Engine
 [![GitHub Actions Status](https://github.com/nillerusr/source-engine/actions/workflows/build.yml/badge.svg)](https://github.com/nillerusr/source-engine/actions/workflows/build.yml) [![GitHub Actions Status](https://github.com/nillerusr/source-engine/actions/workflows/tests.yml/badge.svg)](https://github.com/nillerusr/source-engine/actions/workflows/tests.yml)

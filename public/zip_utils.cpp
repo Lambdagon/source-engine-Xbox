@@ -22,6 +22,9 @@
 #include "checksum_crc.h"
 #include "byteswap.h"
 #include "utlstring.h"
+#if defined(PLATFORM_UWP)
+#include "tier0/uwp_platform.h"
+#endif
 
 #include "tier1/lzmaDecoder.h"
 
@@ -130,7 +133,11 @@ public:
 		}
 
 		FileName = tempFileName;
+#if defined(PLATFORM_UWP)
+		HANDLE hFile = SourceUwp::CreateFileUTF8( tempFileName, GENERIC_READ|GENERIC_WRITE, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL );
+#else
 		HANDLE hFile = CreateFile( tempFileName, GENERIC_READ|GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+#endif
 		
 		return hFile;
 	}
@@ -769,7 +776,11 @@ void CZipFile::ParseFromBuffer( void *buffer, int bufferlength )
 HANDLE CZipFile::ParseFromDisk( const char *pFilename )
 {
 #ifdef WIN32
+#if defined(PLATFORM_UWP)
+	HANDLE hFile = SourceUwp::CreateFileUTF8( pFilename, GENERIC_READ|GENERIC_WRITE, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL );
+#else
 	HANDLE hFile = CreateFile( pFilename, GENERIC_READ|GENERIC_WRITE, 0, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+#endif
 	if ( hFile == INVALID_HANDLE_VALUE )
 	{
 		// not found

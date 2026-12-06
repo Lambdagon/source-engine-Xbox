@@ -25,6 +25,13 @@
 #include "recording.h"
 #include "winutils.h"
 #include "tier0/vprof_telemetry.h"
+#if defined(PLATFORM_UWP) && defined(USE_SDL)
+#include "SDL.h"
+static bool IsSourceWindowMinimized(void *window)
+{
+	return window && (SDL_GetWindowFlags(static_cast<SDL_Window *>(window)) & SDL_WINDOW_MINIMIZED) != 0;
+}
+#endif
 
 #if defined ( DX_TO_GL_ABSTRACTION )
 // Placed here so inlines placed in dxabstract.h can access gGL
@@ -1465,7 +1472,10 @@ bool CShaderDeviceMgrDx8::ValidateMode( int nAdapter, const ShaderDeviceInfo_t &
 		// make sure the window fits within the current video mode
 		if ( ( info.m_DisplayMode.m_nWidth > displayMode.m_nWidth ) ||
 			 ( info.m_DisplayMode.m_nHeight > displayMode.m_nHeight ) )
+		{
+			Warning("Source UWP: requested %dx%d exceeds display %dx%d\n", info.m_DisplayMode.m_nWidth, info.m_DisplayMode.m_nHeight, displayMode.m_nWidth, displayMode.m_nHeight);
 			return false;
+		}
 	}
 	else
 	{
@@ -2817,7 +2827,9 @@ void CShaderDeviceDx8::CheckDeviceLost( bool bOtherAppInitializing )
 	// but that seems to only make sense if we have resizable windows where 
 	// we do *not* allocate buffers as large as the entire current video mode
 	// which we're not doing
-#ifdef _WIN32
+#if defined(PLATFORM_UWP) && defined(USE_SDL)
+	m_bIsMinimized = IsSourceWindowMinimized(m_hWnd);
+#elif defined(_WIN32)
 	m_bIsMinimized = ( static_cast<BOOL>(IsIconic( ( HWND )m_hWnd )) == (BOOL)TRUE );
 #else
 	m_bIsMinimized = ( IsIconic( (VD3DHWND)m_hWnd ) == TRUE );
@@ -3395,7 +3407,9 @@ void CShaderDeviceDx8::Present()
 	}
 
 	// If we're not iconified, try to present (without this check, we can flicker when Alt-Tabbed away)
-#ifdef _WIN32
+#if defined(PLATFORM_UWP) && defined(USE_SDL)
+	if (!IsSourceWindowMinimized(m_hWnd) && bValidPresent)
+#elif defined(_WIN32)
 	if ( IsX360() || (IsIconic( ( HWND )m_hWnd ) == 0 && bValidPresent) )
 #else
 	if ( IsX360() || (IsIconic( (VD3DHWND)m_hWnd ) == 0 && bValidPresent) )

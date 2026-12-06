@@ -8,7 +8,7 @@
 #include "datamodel.h"
 #include "tier1/KeyValues.h"
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 #define USE_WINDOWS_CLIPBOARD
 #endif
 

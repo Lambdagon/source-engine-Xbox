@@ -650,7 +650,7 @@ bool Voice_Init( const char *pCodecName, int nSampleRate )
 		// Fall back to OpenAL
 		g_pVoiceRecord = CreateVoiceRecord_OpenAL( Voice_SamplesPerSec() );
 	}
-#elif defined( WIN32 )
+#elif defined( WIN32 ) && !defined( USE_SDL )
 	g_pVoiceRecord = CreateVoiceRecord_DSound( Voice_SamplesPerSec() );
 #elif defined( USE_SDL )
 	g_pVoiceRecord = CreateVoiceRecord_SDL( Voice_SamplesPerSec() );

@@ -60,7 +60,7 @@ void WriteFileFromRequestContext( const RequestContext_t &rc )
 
 //--------------------------------------------------------------------------------------------------------------
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 //--------------------------------------------------------------------------------------------------------------
 /**
  * Formats a string to spit out via OutputDebugString (only in debug).  OutputDebugString
@@ -522,6 +522,16 @@ DWORD __stdcall DownloadThread( void *voidPtr )
 }
 
 
+#elif defined(PLATFORM_UWP)
+DWORD __stdcall DownloadThread(void *context)
+{
+	RequestContext_t &request = *static_cast<RequestContext_t*>(context);
+	Warning("Source UWP: optional HTTP asset downloads are disabled\n");
+	request.status = HTTP_ERROR;
+	request.error = HTTP_ERROR_CANT_CONNECT;
+	request.threadDone = true;
+	return 0;
+}
 #elif defined( POSIX ) && HAVE_CURL
 
 #include "curl/curl.h"

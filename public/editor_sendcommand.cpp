@@ -184,7 +184,9 @@ EditorSendResult_t Editor_EndSession(bool bShowUI)
 //-----------------------------------------------------------------------------
 EditorSendResult_t Editor_SendCommand(const char *pszCommand, bool bShowUI)
 {
-#ifdef _WIN32
+#if defined(PLATFORM_UWP)
+	return Editor_NotRunning;
+#elif defined(_WIN32)
 	HWND hwnd = FindWindow("Worldcraft_ShellMessageWnd", "Worldcraft_ShellMessageWnd");
 	if (hwnd != NULL)
 	{

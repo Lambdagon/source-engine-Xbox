@@ -65,7 +65,7 @@ DEFINE_ENUM_BITWISE_OPERATORS( EPlatform_t );
 #endif
 
 
-#if defined( OSX ) || defined( LINUX ) || defined(PLATFORM_BSD)
+#if defined( OSX ) || defined( LINUX ) || defined(PLATFORM_BSD) || defined(USE_SDL)
 ILauncherMgr *g_pLauncherMgr = NULL;
 #endif
 
@@ -1356,7 +1356,7 @@ bool CVideoCommonServices::ProcessFullScreenInput( bool &bAbortEvent, bool &bPau
 
 
 	// Pump OS Messages
-#if defined( WIN32 )
+#if defined( WIN32 ) && !defined(PLATFORM_UWP)
 	MSG msg;
 	while ( PeekMessage( &msg, NULL, 0, 0, PM_REMOVE ) )
 	{
@@ -1382,6 +1382,9 @@ bool CVideoCommonServices::ProcessFullScreenInput( bool &bAbortEvent, bool &bPau
 	bool bEscPressed    = ( m_bScanEsc )    ? CGEventSourceKeyState( kCGEventSourceStateCombinedSessionState, kVK_Escape ) : false;
 	bool bReturnPressed = ( m_bScanReturn ) ? CGEventSourceKeyState( kCGEventSourceStateCombinedSessionState, kVK_Return ) : false;
 	bool bSpacePressed  = ( m_bScanSpace )  ? CGEventSourceKeyState( kCGEventSourceStateCombinedSessionState, kVK_Space )  : false;
+#elif defined(PLATFORM_UWP)
+	// Movie playback is disabled for bring-up (-novid); SDL owns input.
+	bool bEscPressed = false, bReturnPressed = false, bSpacePressed = false;
 #elif defined(LINUX) || defined(PLATFORM_BSD)
 	g_pLauncherMgr->PumpWindowsMessageLoop();
 

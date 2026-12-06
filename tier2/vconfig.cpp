@@ -18,7 +18,7 @@
 #include "vconfig.h"
 
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 //-----------------------------------------------------------------------------
 // Purpose: Returns the string value of a registry key
 // Input  : *pName - name of the subKey to read

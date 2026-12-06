@@ -125,6 +125,9 @@
 static ZRESULT lasterrorZ=ZR_OK;
 #else
 #include "tier0/threadtools.h"
+#ifdef PLATFORM_UWP
+#include "../platform/uwp-engine/ZipPlatform.h"
+#endif
 static CTHREADLOCALINTEGER(ZRESULT) lasterrorZ;
 #endif
 
@@ -2944,7 +2947,9 @@ typedef struct
 
 HZIP CreateZipZ(void *z,unsigned int len,DWORD flags)
 { 
+#ifndef PLATFORM_UWP
 	_tzset();
+#endif
 	TZip *zip = new TZip();
 	lasterrorZ = zip->Create(z,len,flags);
 	if (lasterrorZ != ZR_OK) 

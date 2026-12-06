@@ -3024,7 +3024,11 @@ bool BGetLocalFormattedDateAndTime( time_t timeVal, char *pchDate, int cubDate, 
 		if ( pchDate != NULL )
 		{
 			pchDate[ 0 ] = 0;
+#if defined( PLATFORM_UWP )
+			if ( !GetDateFormatEx( LOCALE_NAME_USER_DEFAULT, DATE_LONGDATE, &st, NULL, rgwch, MAX_PATH, NULL ) )
+#else
 			if ( !GetDateFormatW( LOCALE_USER_DEFAULT, DATE_LONGDATE, &st, NULL, rgwch, MAX_PATH ) )
+#endif
 				return false;
 			Q_strncpy( pchDate, CStrAutoEncode( rgwch ).ToString(), cubDate );
 		}
@@ -3032,7 +3036,11 @@ bool BGetLocalFormattedDateAndTime( time_t timeVal, char *pchDate, int cubDate, 
 		if ( pchTime != NULL )
 		{
 			pchTime[ 0 ] = 0;
+#if defined( PLATFORM_UWP )
+			if ( !GetTimeFormatEx( LOCALE_NAME_USER_DEFAULT, TIME_NOSECONDS, &st, NULL, rgwch, MAX_PATH ) )
+#else
 			if ( !GetTimeFormatW( LOCALE_USER_DEFAULT, TIME_NOSECONDS, &st, NULL, rgwch, MAX_PATH ) )
+#endif
 				return false;
 			Q_strncpy( pchTime, CStrAutoEncode( rgwch ).ToString(), cubTime );
 		}

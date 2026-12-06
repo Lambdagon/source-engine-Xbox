@@ -696,6 +696,12 @@ void CShaderDeviceMgrBase::LoadConfig( KeyValues *pKeyValues, KeyValues *pConfig
 //-----------------------------------------------------------------------------
 static unsigned long GetRam()
 {
+#ifdef PLATFORM_UWP
+	MEMORYSTATUSEX stat = {};
+	stat.dwLength = sizeof(stat);
+	if (!GlobalMemoryStatusEx(&stat)) return 0;
+	return static_cast<unsigned long>(stat.ullTotalPhys / (1024 * 1024));
+#else
 	MEMORYSTATUS stat;
 	GlobalMemoryStatus( &stat );
 	
@@ -704,6 +710,7 @@ static unsigned long GetRam()
 	Plat_DebugString( buf );
 
 	return (stat.dwTotalPhys / (1024 * 1024));
+#endif
 }
 
 

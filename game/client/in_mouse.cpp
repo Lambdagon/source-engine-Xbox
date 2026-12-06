@@ -128,14 +128,14 @@ void CInput::ActivateMouse (void)
 	{
 		if ( m_fMouseParmsValid )
 		{
-#if defined( PLATFORM_WINDOWS )
+#if defined( PLATFORM_WINDOWS ) && !defined(PLATFORM_UWP)
 			m_fRestoreSPI = SystemParametersInfo (SPI_SETMOUSE, 0, m_rgNewMouseParms, 0) ? true : false;
 #endif
 		}
 		m_fMouseActive = true;
 
 		ResetMouse();
-#if !defined( PLATFORM_WINDOWS )
+#if !defined( PLATFORM_WINDOWS ) || defined(PLATFORM_UWP)
 		int dx, dy;
 		engine->GetMouseDelta( dx, dy, true );
 #endif
@@ -164,13 +164,13 @@ void CInput::DeactivateMouse (void)
 	{
 		if ( m_fRestoreSPI )
 		{
-#if defined( PLATFORM_WINDOWS )
+#if defined( PLATFORM_WINDOWS ) && !defined(PLATFORM_UWP)
 			SystemParametersInfo( SPI_SETMOUSE, 0, m_rgOrigMouseParms, 0 );
 #endif
 		}
 		m_fMouseActive = false;
 		vgui::surface()->SetCursor( vgui::dc_arrow );
-#if !defined( PLATFORM_WINDOWS )
+#if !defined( PLATFORM_WINDOWS ) || defined(PLATFORM_UWP)
 		// now put the mouse back in the middle of the screen
 		ResetMouse();
 #endif
@@ -238,7 +238,7 @@ void CInput::CheckMouseAcclerationVars()
 	if ( dirty )
 	{
 		// Update them
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 		m_fRestoreSPI = SystemParametersInfo( SPI_SETMOUSE, 0, m_rgNewMouseParms, 0 ) ? true : false;
 #endif
 	}
@@ -261,7 +261,7 @@ void CInput::Init_Mouse (void)
 
 	if ( CommandLine()->FindParm ("-useforcedmparms" ) ) 
 	{
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 		m_fMouseParmsValid = SystemParametersInfo( SPI_GETMOUSE, 0, m_rgOrigMouseParms, 0 ) ? true : false;
 #else
 		m_fMouseParmsValid = false;
@@ -588,7 +588,7 @@ void CInput::AccumulateMouse( void )
 	{
 		//Assert( !vgui::surface()->IsCursorVisible() );
 		// By design, we follow the old mouse path even when using SDL for Windows, to retain old mouse behavior.
-#if defined( PLATFORM_WINDOWS )
+#if defined( PLATFORM_WINDOWS ) && !defined(PLATFORM_UWP)
 		int current_posx, current_posy;
 
 		GetMousePos(current_posx, current_posy);

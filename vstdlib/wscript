@@ -27,9 +27,9 @@ def build(bld):
 	]
 	
 	if bld.env.DEST_OS == 'win32':
-		source += [
-			'processutils.cpp'
-		]
+		# External process execution belongs to desktop tools, not the UWP game.
+		if not bld.env.UWP:
+			source += ['processutils.cpp']
 		if bld.env.DEST_CPU == 'amd64':
 			source += [
 				'coroutine_win64.masm',

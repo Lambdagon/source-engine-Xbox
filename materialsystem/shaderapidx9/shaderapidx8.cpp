@@ -2452,7 +2452,10 @@ bool CShaderAPIDx8::SetMode( void* VD3DHWND, int nAdapter, const ShaderDeviceInf
 	actualInfo.m_nDXLevel = g_pShaderDeviceMgr->GetClosestActualDXLevel( nDXLevel );
 
 	if ( !g_pShaderDeviceMgrDx8->ValidateMode( nAdapter, actualInfo ) )
+	{
+		Warning("Source UWP mode validation failed: adapter=%d size=%dx%d windowed=%d format=%d\n", nAdapter, actualInfo.m_DisplayMode.m_nWidth, actualInfo.m_DisplayMode.m_nHeight, actualInfo.m_bWindowed, actualInfo.m_DisplayMode.m_Format);
 		return false;
+	}
 
 	g_pShaderAPI = this;
 	g_pShaderDevice = this;
@@ -11914,7 +11917,11 @@ void CShaderAPIDx8::BindPixelShader( PixelShaderHandle_t hPixelShader )
 //-----------------------------------------------------------------------------
 IDirect3DSurface* CShaderAPIDx8::GetFrontBufferImage( ImageFormat& format )
 {
-#if !defined( _X360 )
+#if defined(PLATFORM_UWP)
+	format = IMAGE_FORMAT_UNKNOWN;
+	Warning("Desktop front-buffer capture is unavailable in UWP.\n");
+	return NULL;
+#elif !defined( _X360 )
 	// need to flush the dynamic buffer	and make sure the entire image is there
 	FlushBufferedPrimitives();
 

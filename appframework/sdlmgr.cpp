@@ -20,7 +20,11 @@
 #include "tier1/utllinkedlist.h"
 #include "tier1/convar.h"
 #ifdef TOGLES
+#ifdef WIN32
+#include "SDL_egl.h"
+#else
 #include <EGL/egl.h>
+#endif
 #endif
 
 // NOTE: This has to be the last file included! (turned off below, since this is included like a header)
@@ -200,7 +204,19 @@ void *VoidFnPtrLookup_GlMgr(const char *fn, bool &okay, const bool bRequired, vo
 	// The SDL path would work on all these platforms, if we were using SDL there, too...
 
 
-#if defined ANDROID || defined TOGLES
+#if defined WIN32 && defined TOGLES
+	// ES 3.0 exposes debug output through KHR_debug, rather than the
+	// desktop/core entry points accepted by some mobile GL drivers.
+	if (!strcmp(fn, "glDebugMessageCallback")) retval = SDL_GL_GetProcAddress("glDebugMessageCallbackKHR");
+	else if (!strcmp(fn, "glDebugMessageControl")) retval = SDL_GL_GetProcAddress("glDebugMessageControlKHR");
+	else if (!strcmp(fn, "glDrawRangeElementsBaseVertex"))
+	{
+		if (SDL_GL_ExtensionSupported("GL_OES_draw_elements_base_vertex")) retval = SDL_GL_GetProcAddress("glDrawRangeElementsBaseVertexOES");
+		else if (SDL_GL_ExtensionSupported("GL_EXT_draw_elements_base_vertex")) retval = SDL_GL_GetProcAddress("glDrawRangeElementsBaseVertexEXT");
+	}
+	else retval = SDL_GL_GetProcAddress(fn);
+	if ((retval == NULL) && (fallback != NULL)) retval = fallback;
+#elif defined ANDROID || defined TOGLES
 	// SDL does the right thing, so we never need to use tier0 in this case.
 	if( _glGetProcAddress )
 	{
@@ -515,6 +531,13 @@ InitReturnVal_t CSDLMgr::Init()
 
 	if (!SDL_WasInit(SDL_INIT_VIDEO))
 	{
+#if defined(WIN32) && defined(TOGLES)
+		SDL_SetMainReady();
+		SDL_SetHint(SDL_HINT_OPENGL_ES_DRIVER, "1");
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+		SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+#endif
 		if (SDL_Init(SDL_INIT_VIDEO) == -1)
 			Error( "SDL_Init(SDL_INIT_VIDEO) failed: %s", SDL_GetError() );
 
@@ -524,7 +547,7 @@ InitReturnVal_t CSDLMgr::Init()
 			SDL_GL_SetAttribute( SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG );
 		}
 
-#if defined( TOGLES )
+#if defined( TOGLES ) && !defined(WIN32)
 		if (SDL_GL_LoadLibrary("libGLESv3.so") == -1)
 #else
 		if (SDL_GL_LoadLibrary(NULL) == -1)
@@ -602,6 +625,7 @@ InitReturnVal_t CSDLMgr::Init()
 
 
 #ifdef TOGLES
+#ifndef WIN32
 	l_egl = dlopen("libEGL.so", RTLD_LAZY);
 	l_gles = dlopen("libGLESv3.so", RTLD_LAZY);
 
@@ -609,11 +633,13 @@ InitReturnVal_t CSDLMgr::Init()
 	{
 		_glGetProcAddress = (t_glGetProcAddress)dlsym(l_egl, "eglGetProcAddress");
 	}
+#endif
 
 	SET_GL_ATTR(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 	SET_GL_ATTR(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
 	SET_GL_ATTR(SDL_GL_CONTEXT_MINOR_VERSION, 0);
 
+#ifndef WIN32
 	_eglInitialize = (t_eglInitialize)dlsym(l_egl, "eglInitialize");
 	_eglGetDisplay = (t_eglGetDisplay)dlsym(l_egl, "eglGetDisplay");
 	_eglQueryString = (t_eglQueryString)dlsym(l_egl, "eglQueryString");
@@ -625,6 +651,7 @@ InitReturnVal_t CSDLMgr::Init()
 			&& strstr(_eglQueryString(display, EGL_EXTENSIONS) ,"EGL_KHR_gl_colorspace") )
 				SET_GL_ATTR(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 1)
 	}
+#endif
 #elif ANDROID
 	bool m_bOGL = false;
 
@@ -871,6 +898,11 @@ bool CSDLMgr::CreateHiddenGameWindow( const char *pTitle, int width, int height 
 	static CDynamicFunctionOpenGL< true, const GLubyte *( APIENTRY *)(GLenum name), const GLubyte * > glGetString("glGetString");
 	static CDynamicFunctionOpenGL< true, GLvoid ( APIENTRY *)(GLenum pname, GLint *params), GLvoid > glGetIntegerv("glGetIntegerv");
 
+#ifdef PLATFORM_UWP
+	Msg("Source UWP graphics: vendor=%s renderer=%s version=%s\n",
+		(const char *)glGetString(GL_VENDOR), (const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION));
+#endif
+
 #ifdef DBGFLAG_ASSERT
 	const char *pszString = ( const char * )glGetString(GL_VENDOR);
 	pszString = ( const char * )glGetString(GL_RENDERER);
@@ -1080,6 +1112,9 @@ void CSDLMgr::SetCursorPosition( int x, int y )
 {
 	SDLAPP_FUNC;
 
+#if defined(PLATFORM_UWP)
+    return;
+#endif
 	SDL_WarpMouseInWindow(m_Window, x, y);
 }
 
@@ -1155,6 +1190,9 @@ void CSDLMgr::OnFrameRendered()
 		}
 #endif
 		m_bRawInput = !m_bCursorVisible && rawinput.IsValid() && rawinput.GetBool();
+#if defined(PLATFORM_UWP)
+        m_bRawInput = !m_bCursorVisible && m_bHasFocus && !m_bForbidMouseGrab;
+#endif
 
 		SDL_bool bWindowGrab = !m_bCursorVisible ? SDL_TRUE : SDL_FALSE;
 		SDL_bool bRelativeMouseMode = bWindowGrab;
@@ -1166,11 +1204,23 @@ void CSDLMgr::OnFrameRendered()
 
 			bRelativeMouseMode = SDL_FALSE;
 		}
+#if defined(PLATFORM_UWP)
+        bWindowGrab = m_bRawInput ? SDL_TRUE : SDL_FALSE;
+        bRelativeMouseMode = bWindowGrab;
+#endif
 
 		SDL_SetWindowGrab( m_Window, bWindowGrab );
+#if defined(PLATFORM_UWP)
+        if (SDL_GetRelativeMouseMode() != bRelativeMouseMode)
+            Msg("Source UWP mouse capture: relative=%d focused=%d visible=%d\n", bRelativeMouseMode, m_bHasFocus, m_bCursorVisible);
+#endif
 		SDL_SetRelativeMouseMode( bRelativeMouseMode );
 
+#if defined(PLATFORM_UWP)
+        SDL_ShowCursor((m_bCursorVisible || !m_bHasFocus) ? 1 : 0);
+#else
 		SDL_ShowCursor( m_bCursorVisible ? 1 : 0 );
+#endif
 
 		// force non-fullscreen windows to the foreground if grabbed, so you can't get your mouse locked to something in the background.
 		if ( bWindowGrab && !m_bFullScreen )
@@ -1759,8 +1809,10 @@ void CSDLMgr::PumpWindowsMessageLoop()
 
 				// We still handle WM_MOUSEMOVE in CInputSystem for regular mouse events, only raw goes through SDL.
 				// This is done in order to maintain legacy mouse behaviour for Windows users.
+#if !defined(PLATFORM_UWP)
 				if ( IsWindows() && !m_bRawInput )
 					break;
+#endif
 
 				// When SDL_WarpMouseInWindow is called, an SDL_MOUSEMOTION
 				// event is sent. We want to ignore such 'synthetic'
@@ -1908,6 +1960,10 @@ void CSDLMgr::PumpWindowsMessageLoop()
 					{
 						m_bResetVsync = true; m_nFramesToSkip = 3;
 						m_bHasFocus = true;
+#if defined(PLATFORM_UWP)
+                        m_bSetMouseVisibleCalled = true;
+                        m_nMouseXDelta = m_nMouseYDelta = 0;
+#endif
 						SDL_ShowCursor( m_bCursorVisible ? 1 : 0 );
 						CCocoaEvent theEvent;
 						theEvent.m_EventType = CocoaEvent_AppActivate;
@@ -1918,6 +1974,13 @@ void CSDLMgr::PumpWindowsMessageLoop()
 					case SDL_WINDOWEVENT_FOCUS_LOST:
 					{
 						m_bHasFocus = false;
+#if defined(PLATFORM_UWP)
+                        SDL_SetRelativeMouseMode(SDL_FALSE);
+                        SDL_SetWindowGrab(m_Window, SDL_FALSE);
+                        m_bRawInput = false;
+                        m_nMouseXDelta = m_nMouseYDelta = 0;
+                        m_bSetMouseVisibleCalled = true;
+#endif
 						SDL_ShowCursor(1);
 						CCocoaEvent theEvent;
 						theEvent.m_EventType = CocoaEvent_AppActivate;
@@ -2155,6 +2218,9 @@ void CSDLMgr::WaitUntilUserInput( int msSleepTime )
 
 void CSDLMgr::SetGammaRamp( const uint16 *pRed, const uint16 *pGreen, const uint16 *pBlue )
 {
+#ifdef PLATFORM_UWP
+	return;
+#endif
 	if ( m_Window )
 	{
 		int nResult = SDL_SetWindowGammaRamp( m_Window, pRed, pGreen, pBlue );

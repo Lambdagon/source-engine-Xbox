@@ -4412,7 +4412,7 @@ ITexture* CMaterialSystem::CreateNamedRenderTargetTextureEx(
 	bool gl_canMixTargetSizes = (HardwareConfig() && HardwareConfig()->SupportsGLMixedSizeTargets());
 	
 	// On GL, the depth buffer for a render target must be the same size (until we pick up mixed-sized attachments in 10.6.3)
-	if ( (!gl_canMixTargetSizes && IsPosix()) || IsEmulatingGL() )
+	if ( (!gl_canMixTargetSizes && IsOpenGL()) || IsEmulatingGL() )
 	{
 		if ( depth != MATERIAL_RT_DEPTH_SEPARATE && depth != MATERIAL_RT_DEPTH_NONE )
 		{

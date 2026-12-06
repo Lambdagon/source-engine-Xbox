@@ -18,7 +18,7 @@
 #include "tier0/memdbgon.h"
 
 
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 const unsigned int SYS_NO_ERROR = NO_ERROR;
 const unsigned int SYS_ERROR_INVALID_HANDLE = ERROR_INVALID_HANDLE;
 
@@ -122,6 +122,32 @@ void Sys_DestroyWindow(WHANDLE wnd)
 {
 	//::DestroyWindow((HWND)wnd);
 }
+
+#elif defined(PLATFORM_UWP)
+const unsigned int SYS_NO_ERROR = NO_ERROR;
+const unsigned int SYS_ERROR_INVALID_HANDLE = ERROR_INVALID_HANDLE;
+const unsigned int SYS_WAIT_OBJECT_0 = WAIT_OBJECT_0;
+const unsigned int SYS_WAIT_ABANDONED = WAIT_ABANDONED;
+void Sys_SetLastError(unsigned long error) { ::SetLastError(error); }
+unsigned long Sys_GetLastError() { return ::GetLastError(); }
+WHANDLE Sys_CreateMutex(const char *name)
+{
+    wchar_t wideName[256];
+    if (name && !MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name, -1, wideName, 256))
+        return NULL;
+    return ::CreateMutexExW(NULL, name ? wideName : NULL, 0, SYNCHRONIZE | MUTEX_MODIFY_STATE);
+}
+void Sys_ReleaseMutex(WHANDLE handle) { ::ReleaseMutex(handle); }
+unsigned int Sys_WaitForSingleObject(WHANDLE handle, int milliseconds)
+{ return ::WaitForSingleObjectEx(handle, milliseconds, FALSE); }
+unsigned int Sys_RegisterWindowMessage(const char *) { return 0; }
+WHANDLE Sys_FindWindow(const char *, const char *) { return NULL; }
+void Sys_EnumWindows(void *, int) {}
+void Sys_GetWindowText(WHANDLE, char *buffer, int size) { if (size > 0) buffer[0] = 0; }
+void Sys_PostMessage(WHANDLE, unsigned int, unsigned int, unsigned int) {}
+WHANDLE Sys_CreateWindowEx(const char *) { return NULL; }
+void Sys_DestroyWindow(WHANDLE) {}
+void Sys_SetCursorPos(int, int) {}
 
 #elif defined( POSIX )
 const unsigned int SYS_NO_ERROR = 0;

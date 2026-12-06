@@ -7,6 +7,9 @@
 //===========================================================================//
 
 #if defined( _WIN32 ) && !defined( _X360 )
+#if defined(PLATFORM_UWP)
+#include <winsock2.h>
+#endif
 #include <windows.h>
 #include "shlwapi.h" // registry stuff
 #include <direct.h>
@@ -88,6 +91,12 @@ int MessageBox( HWND hWnd, const char *message, const char *header, unsigned uTy
 #include "jni.h"
 #endif
 
+#if defined(PLATFORM_UWP)
+#undef MessageBox
+static int MessageBox(HWND, const char *message, const char *, unsigned)
+{ OutputDebugStringA(message); return 0; }
+#endif
+
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
@@ -153,7 +162,10 @@ public:
 SpewRetval_t LauncherDefaultSpewFunc( SpewType_t spewType, char const *pMsg )
 {
 #ifndef _CERT
-#ifdef WIN32
+#if defined(PLATFORM_UWP)
+	fputs(pMsg, stdout); fflush(stdout);
+	OutputDebugStringA(pMsg);
+#elif defined(WIN32)
 	OutputDebugStringA( pMsg );
 #else
 	fprintf( stderr, "%s", pMsg );
@@ -299,7 +311,7 @@ void UTIL_ComputeBaseDir()
 
 	if ( IsPC() )
 	{
-		char const *pOverrideDir = CommandLine()->CheckParm( "-basedir" );
+		char const *pOverrideDir = CommandLine()->ParmValue( "-basedir", (const char*)NULL );
 		if ( pOverrideDir )
 		{
 			strcpy( g_szBasedir, pOverrideDir );
@@ -656,7 +668,7 @@ bool CSourceAppSystemGroup::Create()
 	IFileSystem *pFileSystem = (IFileSystem*)FindSystem( FILESYSTEM_INTERFACE_VERSION );
 	pFileSystem->InstallDirtyDiskReportFunc( ReportDirtyDiskNoMaterialSystem );
 
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 	CoInitialize( NULL );
 #endif
 
@@ -930,9 +942,13 @@ bool GrabSourceMutex()
 	if ( IsPC() )
 	{
 		// don't allow more than one instance to run
+		#if defined(PLATFORM_UWP)
+		g_hMutex = ::CreateMutexExW(NULL, L"hl2_singleton_mutex", 0, SYNCHRONIZE | MUTEX_MODIFY_STATE);
+#else
 		g_hMutex = ::CreateMutex(NULL, FALSE, TEXT("hl2_singleton_mutex"));
+#endif
 
-		unsigned int waitResult = ::WaitForSingleObject(g_hMutex, 0);
+		unsigned int waitResult = ::WaitForSingleObjectEx(g_hMutex, 0, FALSE);
 
 		// Here, we have the mutex
 		if (waitResult == WAIT_OBJECT_0 || waitResult == WAIT_ABANDONED)
@@ -1262,7 +1278,11 @@ DLL_EXPORT int LauncherMain( int argc, char **argv )
 	
 	const char *filename;
 #ifdef WIN32
+	#if defined(PLATFORM_UWP)
+	CommandLine()->CreateCmdLine( lpCmdLine );
+#else
 	CommandLine()->CreateCmdLine( IsPC() ? VCRHook_GetCommandLine() : lpCmdLine );
+#endif
 #else
 	CommandLine()->CreateCmdLine( argc, argv );
 #endif
@@ -1393,7 +1413,7 @@ DLL_EXPORT int LauncherMain( int argc, char **argv )
 		g_bTextMode = true;
 		InitTextMode();
 	}
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 	else
 	{
 		int retval = -1;
@@ -1458,7 +1478,7 @@ DLL_EXPORT int LauncherMain( int argc, char **argv )
 	}
 #endif
 
-#ifdef WIN32
+#if defined(WIN32) && !defined(PLATFORM_UWP)
 	// Make low priority?
 	if ( CommandLine()->CheckParm( "-low" ) )
 	{
@@ -1541,7 +1561,7 @@ DLL_EXPORT int LauncherMain( int argc, char **argv )
 	// Allow other source apps to run
 	ReleaseSourceMutex();
 
-#if defined( WIN32 ) && !defined( _X360 )
+#if defined( WIN32 ) && !defined( _X360 ) && !defined(PLATFORM_UWP)
 
 	// Now that the mutex has been released, check HKEY_CURRENT_USER\Software\Valve\Source\Relaunch URL. If there is a URL here, exec it.
 	// This supports the capability of immediately re-launching the the game via Steam in a different audio language 
@@ -1588,7 +1608,7 @@ DLL_EXPORT int LauncherMain( int argc, char **argv )
 			unlink( RELAUNCH_FILE );
 		}
 	}
-#elif defined( _X360 )
+#elif defined( _X360 ) || defined(PLATFORM_UWP)
 #else
 #error
 #endif

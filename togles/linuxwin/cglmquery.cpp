@@ -251,7 +251,10 @@ bool	CGLMQuery::IsDone( void )
 			{
 #ifdef HAVE_GL_ARB_SYNC
 				if (gGL->m_bHave_GL_ARB_sync)
-					m_done = (gGL->glClientWaitSync( m_syncobj, 0, 0 ) == GL_ALREADY_SIGNALED);
+				{
+					const GLenum state = gGL->glClientWaitSync(m_syncobj, 0, 0);
+					m_done = (state == GL_ALREADY_SIGNALED || state == GL_CONDITION_SATISFIED);
+				}
 				else 
 #endif
 				if ( m_name == 0 )
@@ -314,15 +317,22 @@ void	CGLMQuery::Complete( uint *result )
 #ifdef HAVE_GL_ARB_SYNC				
 				if (gGL->m_bHave_GL_ARB_sync)
 				{
-					if (gGL->glClientWaitSync( m_syncobj, 0, 0 ) != GL_ALREADY_SIGNALED)
+					GLenum syncstate = gGL->glClientWaitSync(m_syncobj, 0, 0);
+					if (syncstate != GL_ALREADY_SIGNALED && syncstate != GL_CONDITION_SATISFIED)
 					{
-						GLenum syncstate;
+						// Submit the fence once. Repeated FLUSH calls make ANGLE's D3D11
+						// backend poll GetData without DONOTFLUSH on every iteration.
+						GLbitfield flags = GL_SYNC_FLUSH_COMMANDS_BIT;
 						do {
-							const GLuint64 timeout = 10 * ((GLuint64)1000 * 1000 * 1000);  // 10 seconds in nanoseconds.
-							(void)timeout;
-							syncstate = gGL->glClientWaitSync( m_syncobj, GL_SYNC_FLUSH_COMMANDS_BIT, 0 );
+							syncstate = gGL->glClientWaitSync(m_syncobj, flags, 0);
+							flags = 0;
+#ifdef PLATFORM_UWP
+							if (syncstate == GL_TIMEOUT_EXPIRED) ThreadSleep(0);
+#endif
 						} while (syncstate == GL_TIMEOUT_EXPIRED);  // any errors or success break out of this loop.
 					}
+					if (syncstate != GL_ALREADY_SIGNALED && syncstate != GL_CONDITION_SATISFIED)
+						Error("GPU fence wait failed (0x%x); refusing to reuse an unfinished buffer.\n", syncstate);
 				}
 				else
 #endif

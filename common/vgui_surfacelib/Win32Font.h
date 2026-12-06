@@ -24,6 +24,9 @@
 #include "tier1/utlsymbol.h"
 
 struct newChar_t;
+#ifdef PLATFORM_UWP
+bool UwpRegisterFontFile(const char* path);
+#endif
 
 //-----------------------------------------------------------------------------
 // Purpose: encapsulates a windows font

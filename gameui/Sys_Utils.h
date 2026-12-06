@@ -11,7 +11,11 @@
 #pragma once
 #endif
 
+#if defined(PLATFORM_UWP)
+typedef void *WHANDLE;
+#else
 typedef int WHANDLE;
+#endif
 
 // ERROR HANDLING
 extern const unsigned int SYS_NO_ERROR;

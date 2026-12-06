@@ -25,6 +25,7 @@ CBackgroundMenuButton::CBackgroundMenuButton(vgui::Panel *parent, const char *na
 {
 	m_pImage = NULL;
 	m_pMouseOverImage = NULL;
+	SetAlpha(0);
 }
 
 //-----------------------------------------------------------------------------
@@ -61,7 +62,6 @@ void CBackgroundMenuButton::ApplySchemeSettings(IScheme *pScheme)
 	SetDepressedBorder(NULL);
 	SetKeyFocusBorder(NULL);
 	SetTextInset(0, 0);
-	SetAlpha(0);
 
 	/*
 	// sounds disabled for this button (since it's so big now)

@@ -870,7 +870,11 @@ fail:
 
 unsigned char *ImgUtl_ReadBMPAsRGBA( const char *bmpPath, int &width, int &height, ConversionErrorType &errcode )
 {
-#ifdef WIN32
+#if defined(PLATFORM_UWP)
+	width = height = 0;
+	errcode = CE_ERROR_PARSING_SOURCE;
+	return NULL; // Nuh uh
+#elif defined(WIN32)
 	// Load up bitmap
 	HBITMAP hBitmap = (HBITMAP)LoadImage(NULL, bmpPath, IMAGE_BITMAP, 0, 0, LR_CREATEDIBSECTION | LR_LOADFROMFILE | LR_DEFAULTSIZE);
 

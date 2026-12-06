@@ -736,7 +736,10 @@ FORCEINLINE void GLContextSet( GLBlendEnableSRGB_t *src )
 //	GLint encoding = 0;
 //	gGL->glGetFramebufferAttachmentParameteriv( GL_DRAW_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_COLOR_ENCODING, &encoding );
 
-	glSetEnable( GL_FRAMEBUFFER_SRGB_EXT, src->enable != 0 );
+	// ES performs sRGB framebuffer conversion automatically unless the
+	// optional write-control extension exposes this desktop enable state.
+	if (strstr(gGL->m_pGLDriverStrings[cGLExtensionsString], "GL_EXT_sRGB_write_control"))
+		glSetEnable( GL_FRAMEBUFFER_SRGB_EXT, src->enable != 0 );
 }
 
 FORCEINLINE void GLContextGet( GLBlendEnableSRGB_t *dst )
@@ -1759,6 +1762,11 @@ class GLMContext
 		volatile bool					m_bIsThreading;
 
 		uint m_nCurFrame;
+#ifdef WIN32
+		GLuint m_presentProgram, m_presentVAO;
+		GLint m_presentImageLocation, m_presentGammaLocation;
+		void PresentToLinearWindow(CGLMTex *tex, uint width, uint height);
+#endif
 		uint m_nBatchCounter;
 
 		struct TextureEntry_t

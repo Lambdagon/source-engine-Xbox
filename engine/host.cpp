@@ -3069,7 +3069,7 @@ void _Host_RunFrame (float time)
 
 		if ( host_checkheap )
 		{
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 			if ( _heapchk() != _HEAPOK )
 			{
 				Sys_Error( "_Host_RunFrame (top):  _heapchk() != _HEAPOK\n" );
@@ -3573,7 +3573,7 @@ void _Host_RunFrame (float time)
 
 		if ( host_checkheap )
 		{
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 			if ( _heapchk() != _HEAPOK )
 			{
 				Sys_Error( "_Host_RunFrame (bottom):  _heapchk() != _HEAPOK\n" );
@@ -4289,7 +4289,7 @@ void Host_Init( bool bDedicated )
 
 	if ( host_checkheap )
 	{
-#if defined( _WIN32 )
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 		if ( _heapchk() != _HEAPOK )
 		{
 			Sys_Error( "Host_Init:  _heapchk() != _HEAPOK\n" );
@@ -4857,7 +4857,7 @@ void Host_Shutdown(void)
 
 	if ( host_checkheap )
 	{
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 		if ( _heapchk() != _HEAPOK )
 		{
 			Sys_Error( "Host_Shutdown (top):  _heapchk() != _HEAPOK\n" );
@@ -5008,7 +5008,7 @@ void Host_Shutdown(void)
 
 	if ( host_checkheap )
 	{
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(PLATFORM_UWP)
 		if ( _heapchk() != _HEAPOK )
 		{
 			Sys_Error( "Host_Shutdown (bottom):  _heapchk() != _HEAPOK\n" );

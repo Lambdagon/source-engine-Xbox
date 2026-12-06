@@ -79,7 +79,11 @@ int AppMain( void* hInstance, void* hPrevInstance, const char* lpCmdLine, int nC
 //	g_pDefaultLoggingListener = &s_SimpleWindowsLoggingListener;
 	s_HInstance = (HINSTANCE)hInstance;
 #if !defined( _X360 )
+	#if defined(PLATFORM_UWP)
+	CommandLine()->CreateCmdLine(lpCmdLine);
+#else
 	CommandLine()->CreateCmdLine( ::GetCommandLine() );
+#endif
 #else
 	SetupEnvironment360();
 #endif
@@ -115,7 +119,11 @@ int AppStartup( void* hInstance, void* hPrevInstance, const char* lpCmdLine, int
 //	g_pDefaultLoggingListener = &s_SimpleWindowsLoggingListener;
 	s_HInstance = (HINSTANCE)hInstance;
 #if !defined( _X360 )
+	#if defined(PLATFORM_UWP)
+	CommandLine()->CreateCmdLine(lpCmdLine);
+#else
 	CommandLine()->CreateCmdLine( ::GetCommandLine() );
+#endif
 #else
 	SetupEnvironment360();
 #endif

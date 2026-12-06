@@ -50,6 +50,12 @@
 #include "engine/idownloadsystem.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
+#ifdef PLATFORM_UWP
+#include "../platform/uwp-engine/Threads.h"
+#undef VCRHook_CreateThread
+#define VCRHook_CreateThread SourceUwp::CreateCrtThread
+#endif
+
 #include "tier0/memdbgon.h"
 
 extern IFileSystem *g_pFileSystem;

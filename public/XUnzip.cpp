@@ -109,6 +109,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "zip/XUnzip.h"
+#ifdef PLATFORM_UWP
+#include "../platform/uwp-engine/ZipPlatform.h"
+#endif
 
 #if defined(POSIX)
 #define _tcslen strlen

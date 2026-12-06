@@ -70,6 +70,9 @@ def build(bld):
 			'vcrmode_posix.cpp'
 		]
 
+	if bld.env.UWP:
+		source += ['uwp_host.cpp']
+
 	includes = [
 		'.',
 		'../public',

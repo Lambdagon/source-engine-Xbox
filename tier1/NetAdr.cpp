@@ -15,7 +15,12 @@
 
 #if defined( _WIN32 ) && !defined( _X360 )
 #define WIN32_LEAN_AND_MEAN
+#if defined( PLATFORM_UWP )
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#else
 #include <winsock.h>
+#endif
 typedef int socklen_t;
 #elif !defined( _X360 )
 #include <netinet/in.h> // ntohs()

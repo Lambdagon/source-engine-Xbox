@@ -3181,6 +3181,17 @@ void IDirect3DDevice9::UpdateBoundFBO()
 		renderTargetState.m_pRenderTargets[i] = m_pRenderTargets[i] ? m_pRenderTargets[i]->m_tex : NULL;
 	}
 	renderTargetState.m_pDepthStencil = m_pDepthStencil ? m_pDepthStencil->m_tex : NULL;
+	if (CommandLine()->FindParm("-gl_debug") && renderTargetState.m_pRenderTargets[0] && renderTargetState.m_pDepthStencil)
+	{
+		const GLMTexLayoutKey &color = renderTargetState.m_pRenderTargets[0]->m_layout->m_key;
+		const GLMTexLayoutKey &depth = renderTargetState.m_pDepthStencil->m_layout->m_key;
+		static int mismatchesLogged = 0;
+		if ((color.m_xSize != depth.m_xSize || color.m_ySize != depth.m_ySize) && mismatchesLogged++ < 8)
+		{
+			fprintf(stderr, "ToGLES mismatched RT: color %dx%d (%s), depth %dx%d (%s)\n", color.m_xSize, color.m_ySize, renderTargetState.m_pRenderTargets[0]->m_debugLabel, depth.m_xSize, depth.m_ySize, renderTargetState.m_pDepthStencil->m_debugLabel);
+			fflush(stderr);
+		}
+	}
 	CUtlMap < RenderTargetState_t, CGLMFBO * >::IndexType_t index = m_pFBOs->Find( renderTargetState );
 
 	if ( m_pFBOs->IsValidIndex( index ) )

@@ -143,7 +143,8 @@ void DoApplyMemoryInitializations( void *pMem, int nSize )
 
 size_t CalcHeapUsed()
 {
-#if defined( _X360 )
+#if defined( _X360 ) || defined( PLATFORM_UWP )
+	// CRT heap walking is unavailable; zero is this API's existing unknown value.
 	return 0;
 #else
 	_HEAPINFO	hinfo;

@@ -1104,7 +1104,7 @@ public:
 #endif
 #endif
 
-	void FunctionCheck( void *pFunction, const char *name );
+	void FunctionCheck( inputfunc_t function, const char *name );
 
 	ENTITYFUNCPTR TouchSet( ENTITYFUNCPTR func, char *name ) 
 	{ 
@@ -1124,7 +1124,7 @@ public:
 #endif
 #endif
 		m_pfnTouch = func; 
-		FunctionCheck( *(reinterpret_cast<void **>(&m_pfnTouch)), name ); 
+		FunctionCheck( reinterpret_cast<inputfunc_t>( m_pfnTouch ), name );
 		return func;
 	}
 	USEPTR	UseSet( USEPTR func, char *name ) 
@@ -1145,7 +1145,7 @@ public:
 #endif
 #endif
 		m_pfnUse = func; 
-		FunctionCheck( *(reinterpret_cast<void **>(&m_pfnUse)), name ); 
+		FunctionCheck( reinterpret_cast<inputfunc_t>( m_pfnUse ), name );
 		return func;
 	}
 	ENTITYFUNCPTR	BlockedSet( ENTITYFUNCPTR func, char *name ) 
@@ -1166,7 +1166,7 @@ public:
 #endif
 #endif
 		m_pfnBlocked = func; 
-		FunctionCheck( *(reinterpret_cast<void **>(&m_pfnBlocked)), name ); 
+		FunctionCheck( reinterpret_cast<inputfunc_t>( m_pfnBlocked ), name );
 		return func;
 	}
 
@@ -2654,7 +2654,7 @@ inline void CBaseEntity::FireBullets( int cShots, const Vector &vecSrc,
 	do \
 	{ \
 		m_pfnMoveDone = static_cast <void (CBaseEntity::*)(void)> (a); \
-		FunctionCheck( (void *)*((int *)((char *)this + ( offsetof(CBaseEntity,m_pfnMoveDone)))), "BaseMoveFunc" ); \
+		FunctionCheck( reinterpret_cast<inputfunc_t>( m_pfnMoveDone ), "BaseMoveFunc" ); \
 	} while ( 0 )
 #else
 #define SetMoveDone( a ) \

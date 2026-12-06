@@ -53,6 +53,7 @@
 // NOTE: This can be turned off after launch, but it cannot be turned on after launch--it implies a context-creation-time 
 // behavior.
 ConVar gl_debug_output( "gl_debug_output", "1" );
+ConVar gl_perf_stats("gl_perf_stats", "0", 0, "Log CPU-side frame/present/swap averages every five seconds for twelve windows. Not a GPU timer.");
 
 
 // Whether or not we should batch up our creation and deletion behavior. 
@@ -228,6 +229,14 @@ void APIENTRY GL_Debug_Output_Callback(GLenum source, GLenum type, GLuint id, GL
 
 #ifdef WIN32
 	OutputDebugStringA( message );
+#ifdef TOGLES
+	static int loggedMessages = 0;
+	if (loggedMessages++ < 40)
+	{
+		fprintf(stderr, "ANGLE GL: %s\n", message);
+		fflush(stderr);
+	}
+#endif
 #endif
 			
 	if ( ( type == GL_DEBUG_TYPE_ERROR_ARB ) && ( g_bDebugOutputBreakpoints ) )
@@ -2200,9 +2209,21 @@ ConVar glm_literefresh_capslock( "glm_literefresh_capslock", "0" );
 
 extern ConVar gl_blitmode;
 
+#ifdef WIN32
+#include "present_linear.inl"
+#endif
+
 void GLMContext::Present( CGLMTex *tex )
 {
 	GLM_FUNC;
+	const bool perfEnabled = gl_perf_stats.GetBool();
+	const double perfBegin = perfEnabled ? Plat_FloatTime() : 0.0;
+	static int diagnosticFrames = 0;
+	if (CommandLine()->FindParm("-gl_debug") && diagnosticFrames++ < 3)
+	{
+		printf("ToGLES present %d: texture %u, %dx%d, GL error 0x%x\n", diagnosticFrames, tex->m_texName, tex->m_layout->m_key.m_xSize, tex->m_layout->m_key.m_ySize, gGL->glGetError());
+		fflush(stdout);
+	}
 	
 	{
 #if GL_TELEMETRY_GPU_ZONES
@@ -2281,9 +2302,13 @@ void GLMContext::Present( CGLMTex *tex )
 				// do not ask for LINEAR if blit is unscaled
 				// NULL means targeting GL_BACK.  Blit2 will break it down into two steps if needed, and will handle resolve, scale, flip.
 				bool blitScales	=	(showparams.m_width != static_cast<int>(dstWidth)) || (showparams.m_height != static_cast<int>(dstHeight));
+#ifdef WIN32
+				PresentToLinearWindow(tex, dstWidth, dstHeight);
+#else
 				Blit2(	tex, &srcRect, 0,0,
 								NULL, &dstRect, 0,0,
 								blitScales ? GL_LINEAR : GL_NEAREST );
+#endif
 
 				// we set showparams.m_noBlit, and just let CocoaMgr handle the swap (flushbuffer / page flip)
 				showparams.m_noBlit = true;
@@ -2313,6 +2338,53 @@ void GLMContext::Present( CGLMTex *tex )
 	}
 
 	m_nCurFrame++;
+
+	static double perfLast, perfFrame, perfPresent, perfSwap, perfMax;
+	static unsigned perfFrames, perfReports;
+	static uint perfCompileBase, perfLinkBase;
+	static double perfShaderBase, perfDraws;
+	if (!perfEnabled)
+	{
+		perfLast = perfFrame = perfPresent = perfSwap = perfMax = 0.0;
+		perfFrames = perfReports = 0;
+		perfDraws = 0.0;
+	}
+	else
+	{
+		if (perfLast == 0.0)
+			GLMGetShaderCompileStats(perfCompileBase, perfLinkBase, perfShaderBase);
+		if (perfLast > 0.0)
+		{
+			const double frame = perfBegin - perfLast;
+			perfFrame += frame;
+			perfMax = MAX(perfMax, frame);
+			perfPresent += Plat_FloatTime() - perfBegin;
+			perfSwap += g_pLauncherMgr->GetPrevGLSwapWindowTime();
+			perfDraws += g_nTotalDrawsOrClears;
+			++perfFrames;
+		}
+		perfLast = perfBegin;
+		if (perfFrame >= 5.0 && perfFrames)
+		{
+			uint displayWidth, displayHeight;
+			DisplayedSize(displayWidth, displayHeight);
+			uint compiles, links;
+			double shaderMs;
+			GLMGetShaderCompileStats(compiles, links, shaderMs);
+			Msg("Source UWP perf: fps=%.2f frame_avg=%.2fms frame_max=%.2fms present_cpu=%.2fms swap_cpu=%.2fms render=%ux%u display=%ux%u frames=%u draws_clears_avg=%.1f shader_compiles=%u shader_links=%u compile_link_cpu=%.2fms\n",
+				perfFrames / perfFrame, 1000.0 * perfFrame / perfFrames, 1000.0 * perfMax,
+				1000.0 * perfPresent / perfFrames, perfSwap / perfFrames,
+				tex->m_layout->m_key.m_xSize, tex->m_layout->m_key.m_ySize, displayWidth, displayHeight, perfFrames,
+				perfDraws / perfFrames, compiles - perfCompileBase, links - perfLinkBase, shaderMs - perfShaderBase);
+			perfCompileBase = compiles;
+			perfLinkBase = links;
+			perfShaderBase = shaderMs;
+			perfDraws = 0.0;
+			perfFrame = perfPresent = perfSwap = perfMax = 0.0;
+			perfFrames = 0;
+			if (++perfReports >= 12) gl_perf_stats.SetValue(0);
+		}
+	}
 
 #if GL_BATCH_PERF_ANALYSIS
 	tmMessage( TELEMETRY_LEVEL2, TMMF_ICON_EXCLAMATION, "VS Uniform Calls: %u, VS Uniforms: %u|VS Uniform Bone Calls: %u, VS Bone Uniforms: %u|PS Uniform Calls: %u, PS Uniforms: %u", m_nTotalVSUniformCalls, m_nTotalVSUniformsSet, m_nTotalVSUniformBoneCalls, m_nTotalVSUniformsBoneSet, m_nTotalPSUniformCalls, m_nTotalPSUniformsSet );
@@ -2359,6 +2431,9 @@ static uint gPersistentBufferSize[kGLMNumBufferTypes] =
 
 GLMContext::GLMContext( IDirect3DDevice9 *pDevice, GLMDisplayParams *params )
 {
+#ifdef WIN32
+	m_presentProgram = m_presentVAO = 0;
+#endif
 	m_nNumDirtySamplers = 0;
 
 	if( gGL->m_nDriverProvider == cGLDriverProviderARM )
@@ -2463,6 +2538,9 @@ GLMContext::GLMContext( IDirect3DDevice9 *pDevice, GLMDisplayParams *params )
 		// Note that if the driver is in multithreaded mode, you can put it back into singlethreaded mode
 		// and get a real stack for the offending gl call.
 		gGL->glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS_ARB);
+#if defined(WIN32) && defined(TOGLES)
+		gGL->glEnable(0x92E0); // GL_DEBUG_OUTPUT from KHR_debug.
+#endif
 
 #ifdef WIN32
 		// This happens early enough during init that DevMsg() does nothing.
@@ -2730,6 +2808,10 @@ void GLMContext::Reset()
 
 GLMContext::~GLMContext	()
 {
+#ifdef WIN32
+	if (m_presentProgram) gGL->glDeleteProgram(m_presentProgram);
+	if (m_presentVAO) gGL->glDeleteVertexArrays(1, &m_presentVAO);
+#endif
 	if (m_debugFontTex)
 	{
 		DelTex( m_debugFontTex );

@@ -13,7 +13,11 @@
 #define WSAGetLastError() errno
 #else
 #if !defined( _X360 )
+#if defined( PLATFORM_UWP )
+#include <winsock2.h>
+#else
 #include <winsock.h>
+#endif
 #else
 #include "winsockx.h"
 #endif

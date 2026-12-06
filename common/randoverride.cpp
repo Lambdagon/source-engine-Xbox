@@ -3,7 +3,7 @@
 // Purpose:
 //
 //=============================================================================//
-#if !defined(_STATIC_LINKED) || defined(_SHARED_LIB)
+#if (!defined(_STATIC_LINKED) || defined(_SHARED_LIB)) && !defined(PLATFORM_UWP)
 
 #include "stdlib.h"
 #include "vstdlib/random.h"
