@@ -5,8 +5,9 @@ Fetches pinned ANGLE dependencies and builds the x64 UWP D3D11 backend.
 [CmdletBinding()]
 param([switch]$Sync, [switch]$ConfigureOnly,
       [ValidateRange(1,32)][int]$Jobs = 4,
-      [string]$DependencyRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dependencies'))
+      [string]$DependencyRoot = '')
 $ErrorActionPreference = 'Stop'
+if (!$DependencyRoot) { $DependencyRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'dependencies' }
 $angleRoot = Split-Path -Parent $PSScriptRoot
 $angleSource = Join-Path $DependencyRoot 'angle'
 $angleTools = Join-Path $DependencyRoot 'depot_tools'

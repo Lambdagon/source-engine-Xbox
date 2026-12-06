@@ -1,11 +1,12 @@
 <# Build the UWP app and a single binary-only APPX. Never launches or deploys. #>
 [CmdletBinding()]
 param([switch]$Setup, [switch]$PackageOnly,
-    [string]$DependencyRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dependencies'),
+    [string]$DependencyRoot = '',
     [string]$Hl2ContentRoot = 'C:/Program Files (x86)/Steam/steamapps/common/Half-Life 2',
     [string]$SdkContentRoot = 'C:/Program Files (x86)/Steam/steamapps/common/Source SDK Base 2013 Singleplayer',
     [ValidateRange(1,16)][int]$Jobs = 4)
 $ErrorActionPreference = 'Stop'
+if (!$DependencyRoot) { $DependencyRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'dependencies' }
 $DependencyRoot = [IO.Path]::GetFullPath($DependencyRoot)
 $repo = Split-Path -Parent $PSScriptRoot
 Push-Location $repo

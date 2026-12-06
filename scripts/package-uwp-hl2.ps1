@@ -1,4 +1,4 @@
-#requires -Version 7.0
+#requires -Version 5.1
 <# Creates a signed, verified x64 APPX from the existing HL2 UWP loose package. #>
 [CmdletBinding()]
 param([string]$SdkVersion = '10.0.26100.0')
@@ -16,7 +16,7 @@ $packageAppx = Join-Path $packageOutput 'SourceHL2Uwp-x64.appx'
 $packagePfx = Join-Path $packageBuild 'SourceHL2-development.pfx'
 $packageCer = Join-Path $packageOutput 'SourceHL2-development.cer'
 if (!(Test-Path -LiteralPath $packagePfx)) {
-    $packageKey = [Security.Cryptography.RSA]::Create(2048)
+    $packageKey = [Security.Cryptography.RSACng]::new(2048)
     try {
         $packageRequest = [Security.Cryptography.X509Certificates.CertificateRequest]::new(
             'CN=SourceXboxProbeDevelopment', $packageKey, [Security.Cryptography.HashAlgorithmName]::SHA256,
@@ -43,8 +43,10 @@ $packageManifest = Join-Path $packageBuild 'XboxTest.AppxManifest.xml'
 if ($packageXml.Package.Dependencies.PackageDependency) { throw 'Binary-only package must use the app-local UWP runtime.' }
 $packageXml.Save($packageManifest)
 $packageMapping = @('[Files]', ('"{0}" "AppxManifest.xml"' -f $packageManifest))
+$packageBase = [IO.Path]::GetFullPath($packagePayload).TrimEnd('\') + '\'
 foreach ($packageFile in Get-ChildItem -LiteralPath $packagePayload -File -Recurse | Sort-Object FullName) {
-    $packageRelative = [IO.Path]::GetRelativePath($packagePayload, $packageFile.FullName).Replace('\','/')
+    if (!$packageFile.FullName.StartsWith($packageBase, [StringComparison]::OrdinalIgnoreCase)) { throw 'Payload file escaped package directory.' }
+    $packageRelative = $packageFile.FullName.Substring($packageBase.Length).Replace('\','/')
     if ($packageRelative -eq 'AppxManifest.xml' -or $packageFile.Extension -in @('.lib','.exp','.pdb','.map','.log','.tmp','.cache','.pfx','.cer')) { continue }
     if ($packageRelative -match '(^|/)(save|download|custom)/|(^|/)cfg/(config|touch)\.cfg$') { continue }
     if ($packageFile.Extension -in @('.vpk','.bsp')) { throw "Retail game content must not enter the app: $packageRelative" }
@@ -59,7 +61,8 @@ if ($LASTEXITCODE) { throw 'APPX signing failed.' }
 & python "$packageRoot/platform/uwp-engine/verify_hl2_package.py" $packageAppx --output "$packageOutput/package-verification.json"
 if ($LASTEXITCODE) { throw 'HL2 package verification failed.' }
 # Validate CMS signing mathematics without installing a self-signed root certificate.
-Add-Type -AssemblyName System.Security.Cryptography.Pkcs
+if ($PSVersionTable.PSEdition -eq 'Desktop') { Add-Type -AssemblyName System.Security }
+else { Add-Type -AssemblyName System.Security.Cryptography.Pkcs }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $packageZip = [IO.Compression.ZipFile]::OpenRead($packageAppx)
 try {

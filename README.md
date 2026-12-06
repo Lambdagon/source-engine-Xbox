@@ -5,7 +5,7 @@ This is a WIP project of the Source Engine running on the Xbox one and Series co
 # Requirements:
 - An Xbox one or Series console with developer mode activated (currently only tested on the day one xbox one model and a series X) 
 - A copy of Half-Life 2 on steam (This project does not ship any of the games assets for what should be obvious reasons)
-- Git, Python 3.11+, PowerShell 7, CMake and Ninja.
+- Git, Python 3.11+, CMake and Ninja.
 - Visual Studio 2022 with C++/UWP tools (including C++/CX) and Windows SDK **10.0.26100.0**.
 - **Half-Life 2** and **Source SDK Base 2013 Singleplayer** through Steam. 
 

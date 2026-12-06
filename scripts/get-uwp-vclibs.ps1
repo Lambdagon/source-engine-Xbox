@@ -1,14 +1,16 @@
 <# Downloads/extracts Microsoft's UWP runtime from the VS 2022 14.43 catalog; installs nothing. #>
 [CmdletBinding()]
-param([string]$DownloadRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dependencies'))
+param([string]$DownloadRoot = '')
 $ErrorActionPreference = 'Stop'
+if (!$DownloadRoot) { $DownloadRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'dependencies' }
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $runtimeDirectory = Join-Path $DownloadRoot 'vclibs-14.43.34808'
 $runtimeExtract = Join-Path $runtimeDirectory 'extracted'
 New-Item -ItemType Directory -Path $runtimeExtract -Force | Out-Null
 $runtimeCab = Join-Path $runtimeDirectory 'cab1.cab'
 $runtimeHash = 'fbd1d9191d474c5a98806246d389afa841a9a3086f063b7151572bd170d44081'
 $runtimeUrl = 'https://download.visualstudio.microsoft.com/download/pr/dabb0235-aebb-4dd3-b6c9-f6a08335540d/fbd1d9191d474c5a98806246d389afa841a9a3086f063b7151572bd170d44081/cab1.cab'
-if (!(Test-Path -LiteralPath $runtimeCab)) { Invoke-WebRequest -Uri $runtimeUrl -OutFile $runtimeCab }
+if (!(Test-Path -LiteralPath $runtimeCab)) { Invoke-WebRequest -UseBasicParsing -Uri $runtimeUrl -OutFile $runtimeCab }
 if ((Get-FileHash $runtimeCab -Algorithm SHA256).Hash.ToLowerInvariant() -ne $runtimeHash) { throw 'Microsoft runtime download SHA-256 mismatch.' }
 & "$env:SystemRoot/System32/expand.exe" '-F:*' $runtimeCab $runtimeExtract > "$runtimeDirectory/extract.log"
 if ($LASTEXITCODE) { throw 'Could not extract Microsoft runtime CAB.' }

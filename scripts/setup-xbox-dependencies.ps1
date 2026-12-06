@@ -1,7 +1,9 @@
 <# Download build dependencies only, into the chosen external dependency folder. #>
 [CmdletBinding()]
-param([string]$DependencyRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dependencies'))
+param([string]$DependencyRoot = '')
 $ErrorActionPreference = 'Stop'
+if (!$DependencyRoot) { $DependencyRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'dependencies' }
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $DependencyRoot = [IO.Path]::GetFullPath($DependencyRoot)
 $env:PIP_CACHE_DIR = Join-Path $DependencyRoot 'pip-cache'
 New-Item -ItemType Directory -Path $DependencyRoot -Force | Out-Null
@@ -27,7 +29,7 @@ Get-PinnedRepository 'HL2-GamepadUI' 'https://github.com/misyltoad/HL2-GamepadUI
 Get-PinnedRepository 'SDL-release-2.0.18' 'https://github.com/libsdl-org/SDL.git' '2e9821423a237a1206e3c09020778faacfe430be'
 if (!(Test-Path "$DependencyRoot/jpeg-8d/jpeglib.h")) {
     $archive = Join-Path $DependencyRoot 'jpegsrc.v8d.tar.gz'
-    Invoke-WebRequest 'https://www.ijg.org/files/jpegsrc.v8d.tar.gz' -OutFile $archive
+    Invoke-WebRequest -UseBasicParsing 'https://www.ijg.org/files/jpegsrc.v8d.tar.gz' -OutFile $archive
     if ((Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'fdc4d4c11338ad028a7d23fb53f5bb9354671392a67fb1b52e0c32a7121891f8') { throw 'JPEG download hash mismatch' }
     & tar -xf $archive -C $DependencyRoot
     if ($LASTEXITCODE) { throw 'JPEG extraction failed' }

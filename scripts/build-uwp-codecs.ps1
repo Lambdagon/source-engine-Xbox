@@ -1,8 +1,9 @@
 <# Builds the real UWP compression/image libraries; no desktop binary reuse. #>
 [CmdletBinding()]
 param([string]$SdkVersion = '10.0.26100.0',
-    [string]$JpegSource = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dependencies/jpeg-8d'))
+    [string]$JpegSource = '')
 $ErrorActionPreference = 'Stop'
+if (!$JpegSource) { $JpegSource = Join-Path (Split-Path -Parent $PSScriptRoot) 'dependencies/jpeg-8d' }
 $codecRoot = Split-Path -Parent $PSScriptRoot
 $codecBuild = Join-Path $codecRoot 'build/uwp-codecs'
 $codecVswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'

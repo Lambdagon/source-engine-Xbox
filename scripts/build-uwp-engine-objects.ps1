@@ -17,7 +17,10 @@ if ($Gles) { $engineBuild = Join-Path $engineRoot 'build/uwp-engine-gles' }
 New-Item -ItemType Directory -Path $engineBuild -Force | Out-Null
 $engineScope = ($Modules -join '-').Replace('/', '_').Replace('\', '_')
 if ($engineScope.Length -gt 100) {
-    $engineScope = 'all-' + [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($engineScope))).Substring(0,16)
+    $engineHasher = [Security.Cryptography.SHA256]::Create()
+    try { $engineDigest = $engineHasher.ComputeHash([Text.Encoding]::UTF8.GetBytes($engineScope)) }
+    finally { $engineHasher.Dispose() }
+    $engineScope = 'all-' + [BitConverter]::ToString($engineDigest).Replace('-','').Substring(0,16)
 }
 $engineSourcesPath = Join-Path $engineBuild "sources-$engineScope.json"
 $engineManifestOptions = @()
