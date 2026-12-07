@@ -89,11 +89,20 @@ if ($engineBatch.Count -gt 4) {
         $engineWorkerBatch += 'exit /b 0'
         $engineWorkerPath = "$engineBuild/compile-$engineScope-$engineWorker.cmd"
         [IO.File]::WriteAllLines($engineWorkerPath, $engineWorkerBatch, [Text.Encoding]::ASCII)
-        $engineProcesses += Start-Process -FilePath $env:ComSpec -ArgumentList "/d /c `"$engineWorkerPath`"" -WindowStyle Hidden -PassThru
+        # Keep the real cmd.exe handle: Windows PowerShell's shell-based
+        # Start-Process can return before the compiler worker is finished.
+        $engineStart = New-Object Diagnostics.ProcessStartInfo
+        $engineStart.FileName = $env:ComSpec
+        $engineStart.Arguments = "/d /c `"$engineWorkerPath`""
+        $engineStart.UseShellExecute = $false
+        $engineStart.CreateNoWindow = $true
+        $engineStart.WindowStyle = [Diagnostics.ProcessWindowStyle]::Hidden
+        $engineProcesses += [Diagnostics.Process]::Start($engineStart)
     }
     foreach ($engineProcess in $engineProcesses) {
         $engineProcess.WaitForExit()
         if ($engineProcess.ExitCode -ne 0) { throw 'Compiler initialization failed.' }
+        $engineProcess.Dispose()
     }
 }
 $engineResults = foreach ($engineTask in $engineTasks) {

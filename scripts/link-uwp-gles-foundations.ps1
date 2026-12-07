@@ -51,7 +51,7 @@ foreach ($linkModule in $linkModules) {
             "/IMPLIB:`"$linkOutput/$linkName.lib`"", 'WindowsApp.lib') + $linkObjects
         if ($Modules) {
             # Desktop service libraries must never silently enter a UWP link.
-            $linkDesktop = @('USER32','GDI32','SHELL32','IMM32','OLE32','SHLWAPI','WINMM','UNWIND','RT','FT2','FC')
+            $linkDesktop = @('USER32','GDI32','SHELL32','IMM32','OLE32','SHLWAPI','WINMM','ADVAPI32','RPCRT4','WS2_32','UNWIND','RT','FT2','FC')
             foreach ($linkDependency in $linkManifest.$linkModule[0].use) {
                 if ($linkDependency -in $linkDesktop) { continue }
                 if ($linkDependency -eq 'SDL2') { $linkDependencyPath = "$linkRoot/build/uwp-sdl/cmake/SDL2.lib" }

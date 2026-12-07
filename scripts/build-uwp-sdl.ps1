@@ -54,7 +54,7 @@ $sdlVswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Instal
 $sdlVs = & $sdlVswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (!$sdlVs) { throw 'Visual Studio 2022 C++ tools are required.' }
 $sdlCmake = (Get-Command cmake -ErrorAction Stop).Source
-$sdlNinja = (Get-Command ninja -ErrorAction Stop).Source
+$sdlNinja = (Get-Command ninja.exe -ErrorAction Stop).Source
 New-Item -ItemType Directory -Path $sdlBuild -Force | Out-Null
 # Ninja uses the installed compiler directly; the old VS2015 project requires
 # Visual Studio Store project targets that are absent on this development PC.

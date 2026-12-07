@@ -10,7 +10,7 @@ $codecVswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Inst
 $codecVs = & $codecVswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (!$codecVs) { throw 'Visual Studio 2022 C++ tools are required.' }
 $codecCmake = (Get-Command cmake -ErrorAction Stop).Source
-$codecNinja = (Get-Command ninja -ErrorAction Stop).Source
+$codecNinja = (Get-Command ninja.exe -ErrorAction Stop).Source
 New-Item -ItemType Directory -Path $codecBuild -Force | Out-Null
 $codecCommands = @('@echo off',
     "call `"$codecVs/VC/Auxiliary/Build/vcvars64.bat`" $SdkVersion >nul",

@@ -31,6 +31,7 @@ foreach ($angleName in @('angle','depot_tools')) {
         throw "$angleName is not at the documented revision; preserve local changes and use the pinned checkout."
     }
 }
+$angleOriginalPath = $env:PATH
 $env:PATH = "$angleTools;$env:PATH"
 $env:DEPOT_TOOLS_WIN_TOOLCHAIN = '0'
 $env:DEPOT_TOOLS_UPDATE = '0'
@@ -81,4 +82,4 @@ wdk_path = "$angleSdkPath"
         if ($LASTEXITCODE -ne 0) { throw 'ANGLE UWP build failed.' }
         Write-Host "UWP ANGLE DLLs: $angleOutput"
     }
-} finally { Pop-Location }
+} finally { Pop-Location; $env:PATH = $angleOriginalPath }
