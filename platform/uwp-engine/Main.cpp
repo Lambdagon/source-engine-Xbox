@@ -93,9 +93,26 @@ static int SourceMain(int, char**)
             char line[1024] = {};
             if (fgets(line, sizeof(line), extra)) extraArguments = line;
             fclose(extra);
+            while (!extraArguments.empty() && (extraArguments.back() == '\n' || extraArguments.back() == '\r' || extraArguments.back() == ' '))
+                extraArguments.pop_back();
+            if (!extraArguments.empty()) fprintf(stdout, "Source UWP launch_args.txt: \"%s\"\n", extraArguments.c_str());
+        }
+        std::string size = " -w 1280 -h 720";
+        try {
+            if (const auto window = winrt::Windows::UI::Core::CoreWindow::GetForCurrentThread()) {
+                const auto bounds = window.Bounds();
+                if (bounds.Width >= 640 && bounds.Height >= 480)
+                    size = " -w " + std::to_string(static_cast<int>(bounds.Width)) + " -h " + std::to_string(static_cast<int>(bounds.Height));
+            }
+        } catch (const winrt::hresult_error&) {}
+        const std::string padded = " " + extraArguments + " ";
+        for (const char* token : {" -w ", " -h ", " -width ", " -height "})
+            if (padded.find(token) != std::string::npos) size.clear();
+        fprintf(stdout, "Source UWP resolution arguments:%s\n", size.empty() ? " (from launch_args.txt)" : size.c_str());
         std::string arguments = "-basedir \"" + root + "\" -game \"" + mod +
-            "\" -defaultgamedir hl2 -gamepadui -gl -dxlevel 95 -windowed -w 1280 -h 720 -novid -noassert -nomessagebox -nominidumps -condebug -insecure +developer 0 +mat_queue_mode 0 +cl_showfps 1 +sv_unlockedchapters 99 +uwp_controller_defaults +map_background background01 +hideconsole";
+            "\" -defaultgamedir hl2 -gamepadui -gl -dxlevel 95 -windowed" + size + " -novid -noassert -nomessagebox -nominidumps -condebug -insecure +developer 0 +mat_queue_mode 0 +cl_showfps 1 +sv_unlockedchapters 99 +uwp_controller_defaults +map_background background01 +hideconsole";
         if (deviceFamily == "Windows.Xbox") arguments += " -gl_time_shader_compiles +gl_perf_stats 1";
+        if (!extraArguments.empty()) arguments += " " + extraArguments;
         return RunLauncher(&arguments[0]);
     } catch (const winrt::hresult_error& error) {
         OutputDebugStringW(error.message().c_str()); return 3;
