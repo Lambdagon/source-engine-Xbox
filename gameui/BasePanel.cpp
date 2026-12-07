@@ -1927,7 +1927,7 @@ void CBasePanel::ApplySchemeSettings(IScheme *pScheme)
 		if ( m_iLoadingImageID == -1 )
 		{
 			const char* loading = "console/startup_loading";
-			if ( IsSteamDeck() )
+			if ( IsSteamDeck() || IsDurango() )
 				loading = "gamepadui/game_logo";
 			m_iLoadingImageID = surface()->CreateNewTextureID();
 			surface()->DrawSetTextureFile( m_iLoadingImageID, loading, false, false );

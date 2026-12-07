@@ -429,6 +429,7 @@ inline bool  KeyValues::IsEmpty( int keySymbol )
 }
 
 bool IsSteamDeck();
+bool IsDurango();
 
 bool EvaluateConditional( const char *str );
 

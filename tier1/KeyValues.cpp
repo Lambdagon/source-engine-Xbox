@@ -2181,6 +2181,15 @@ void KeyValues::RecursiveMergeKeyValues( KeyValues *baseKV )
 
 static int s_nSteamDeckCached = -1;
 
+bool IsDurango()
+{
+#ifdef PLATFORM_UWP
+	return true;
+#else 
+	return false;
+#endif //  PLATFORM_UWP
+}
+
 bool IsSteamDeck()
 {
 	if (s_nSteamDeckCached == -1) {
@@ -2223,8 +2232,9 @@ bool EvaluateConditional( const char *str )
 	if ( *str == '!' )
 		bNot = true;
 
+	// Steam deck AND xbox one durango !
 	if ( Q_stristr( str, "$DECK" ) )
-		return IsSteamDeck() ^ bNot;
+		return ( IsSteamDeck() || IsDurango() ) ^ bNot;
 
 	if ( Q_stristr( str, "$X360" ) )
 		return IsX360() ^ bNot;
