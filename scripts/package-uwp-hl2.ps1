@@ -1,11 +1,12 @@
 #requires -Version 5.1
 <# Creates a signed, verified x64 APPX from the existing HL2 UWP loose package. #>
 [CmdletBinding()]
-param([string]$SdkVersion = '10.0.26100.0')
+param([string]$SdkVersion = '10.0.26100.0', [string]$PayloadDirectory = '')
 $ErrorActionPreference = 'Stop'
 $packageRoot = Split-Path -Parent $PSScriptRoot
 $packageBuild = Join-Path $packageRoot 'build/uwp-hl2'
 $packagePayload = Join-Path $packageBuild 'app'
+if ($PayloadDirectory) { $packagePayload = [IO.Path]::GetFullPath($PayloadDirectory) }
 $packageOutput = Join-Path $packageBuild 'dist'
 $packageSdk = "${env:ProgramFiles(x86)}/Windows Kits/10/bin/$SdkVersion/x64"
 foreach ($required in @("$packagePayload/SourceHL2.exe", "$packagePayload/vcruntime140_app.dll", "$packageSdk/makeappx.exe", "$packageSdk/signtool.exe")) {

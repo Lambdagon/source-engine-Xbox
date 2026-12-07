@@ -1,6 +1,7 @@
 <# Build the UWP app and a single binary-only APPX. Never launches or deploys. #>
 [CmdletBinding()]
-param([switch]$Setup, [switch]$PackageOnly,
+param([switch]$Setup, [switch]$PackageOnly, [switch]$SkipPackage,
+    [string]$AppDirectory = '',
     [string]$DependencyRoot = '',
     [string]$Hl2ContentRoot = 'C:/Program Files (x86)/Steam/steamapps/common/Half-Life 2',
     [string]$SdkContentRoot = 'C:/Program Files (x86)/Steam/steamapps/common/Source SDK Base 2013 Singleplayer',
@@ -44,7 +45,7 @@ try {
         & "$PSScriptRoot/build-uwp-engine-objects.ps1" -Gles -Incremental -Modules $modules -Jobs $Jobs
         & "$PSScriptRoot/link-uwp-gles-foundations.ps1" -Modules $modules
     }
-    & "$PSScriptRoot/build-uwp-hl2.ps1" -DependencyRoot $DependencyRoot -Hl2ContentRoot $Hl2ContentRoot `
+    & "$PSScriptRoot/build-uwp-hl2.ps1" -AppDirectory $AppDirectory -DependencyRoot $DependencyRoot -Hl2ContentRoot $Hl2ContentRoot `
         -SdkContentRoot $SdkContentRoot -GamepadUiRoot "$DependencyRoot/HL2-GamepadUI" -PythonToolsRoot "$DependencyRoot/python-tools"
-    & "$PSScriptRoot/package-uwp-hl2.ps1"
+    if (!$SkipPackage) { & "$PSScriptRoot/package-uwp-hl2.ps1" -PayloadDirectory $AppDirectory }
 } finally { Pop-Location }

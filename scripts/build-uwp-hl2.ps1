@@ -1,6 +1,7 @@
 <# Stages and builds the actual SDL/ANGLE UWP HL2 application. Does not launch. #>
 [CmdletBinding()]
 param([string]$SdkVersion = '10.0.26100.0',
+    [string]$AppDirectory = '',
     [string]$Hl2ContentRoot = 'C:/Program Files (x86)/Steam/steamapps/common/Half-Life 2',
     [string]$SdkContentRoot = 'C:/Program Files (x86)/Steam/steamapps/common/Source SDK Base 2013 Singleplayer',
     [string]$GamepadUiRoot = '',
@@ -13,6 +14,7 @@ if (!$PythonToolsRoot) { $PythonToolsRoot = Join-Path $DependencyRoot 'python-to
 $hlRoot = Split-Path -Parent $PSScriptRoot
 $hlBuild = Join-Path $hlRoot 'build/uwp-hl2'
 $hlPackage = Join-Path $hlBuild 'app'
+if ($AppDirectory) { $hlPackage = [IO.Path]::GetFullPath($AppDirectory) }
 $hlBin = Join-Path $hlRoot 'build/uwp-engine-gles/bin'
 foreach ($hlDirectory in @($hlBuild,$hlPackage,"$hlPackage/bin","$hlPackage/hl2/bin")) {
     New-Item -ItemType Directory -Path $hlDirectory -Force | Out-Null

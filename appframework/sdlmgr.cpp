@@ -81,6 +81,127 @@ t_eglGetDisplay _eglGetDisplay;
 t_eglQueryString _eglQueryString;
 #endif
 
+#if defined( PLATFORM_UWP ) && defined( TOGLES )
+//
+typedef ptrdiff_t UwpBlobSize;	// EGLsizeiANDROID (khronos_ssize_t)
+typedef void ( *UwpSetBlobFunc )( const void *key, UwpBlobSize keySize, const void *value, UwpBlobSize valueSize );
+typedef UwpBlobSize ( *UwpGetBlobFunc )( const void *key, UwpBlobSize keySize, void *value, UwpBlobSize valueSize );
+typedef void ( *UwpSetBlobCacheFuncs )( EGLDisplay display, UwpSetBlobFunc set, UwpGetBlobFunc get );
+typedef EGLDisplay ( *UwpGetCurrentDisplay )( void );
+
+struct UwpBlobHeader_t
+{
+	unsigned int m_nMagic;
+	unsigned int m_nSize;
+};
+static const unsigned int UWP_BLOB_MAGIC = 0x31424353;	// 'SCB1'
+
+static char s_szUwpBlobDir[512];
+
+static bool UwpBlobPath( const void *key, UwpBlobSize keySize, char *out, size_t outSize )
+{
+	if ( !s_szUwpBlobDir[0] || keySize <= 0 || keySize > 64 )
+		return false;
+
+	size_t dirLen = strlen( s_szUwpBlobDir );
+	if ( dirLen + (size_t)keySize * 2 + 5 > outSize )
+		return false;
+
+	static const char hex[] = "0123456789abcdef";
+	memcpy( out, s_szUwpBlobDir, dirLen );
+	char *p = out + dirLen;
+	const unsigned char *k = (const unsigned char *)key;
+	for ( UwpBlobSize i = 0; i < keySize; i++ )
+	{
+		*p++ = hex[k[i] >> 4];
+		*p++ = hex[k[i] & 15];
+	}
+	memcpy( p, ".bin", 5 );
+	return true;
+}
+
+static void UwpBlobSet( const void *key, UwpBlobSize keySize, const void *value, UwpBlobSize valueSize )
+{
+	char path[600];
+	if ( !value || valueSize <= 0 || valueSize > 0x7fffffff || !UwpBlobPath( key, keySize, path, sizeof( path ) ) )
+		return;
+
+	SDL_RWops *f = SDL_RWFromFile( path, "wb" );
+	if ( !f )
+		return;
+
+	UwpBlobHeader_t header = { UWP_BLOB_MAGIC, (unsigned int)valueSize };
+	bool ok = SDL_RWwrite( f, &header, sizeof( header ), 1 ) == 1 && SDL_RWwrite( f, value, (size_t)valueSize, 1 ) == 1;
+	SDL_RWclose( f );
+
+	if ( ok )
+		Msg( "Source UWP blob cache: stored %d bytes\n", (int)valueSize );
+}
+
+static UwpBlobSize UwpBlobGet( const void *key, UwpBlobSize keySize, void *value, UwpBlobSize valueSize )
+{
+	char path[600];
+	if ( !UwpBlobPath( key, keySize, path, sizeof( path ) ) )
+		return 0;
+
+	SDL_RWops *f = SDL_RWFromFile( path, "rb" );
+	if ( !f )
+		return 0;
+
+	UwpBlobSize result = 0;
+	UwpBlobHeader_t header;
+	Sint64 total = SDL_RWsize( f );
+	if ( total > (Sint64)sizeof( header ) &&
+		 SDL_RWread( f, &header, sizeof( header ), 1 ) == 1 &&
+		 header.m_nMagic == UWP_BLOB_MAGIC &&
+		 (Sint64)header.m_nSize + (Sint64)sizeof( header ) == total )
+	{
+		result = (UwpBlobSize)header.m_nSize;
+		if ( value && valueSize >= result )
+		{
+			if ( SDL_RWread( f, value, (size_t)header.m_nSize, 1 ) == 1 )
+				Msg( "Source UWP blob cache: hit, %d bytes\n", (int)result );
+			else
+				result = 0;
+		}
+	}
+	SDL_RWclose( f );
+	return result;
+}
+
+static void InstallUwpBlobCache()
+{
+	UwpGetCurrentDisplay getCurrentDisplay = (UwpGetCurrentDisplay)SDL_GL_GetProcAddress( "eglGetCurrentDisplay" );
+	t_eglQueryString queryString = (t_eglQueryString)SDL_GL_GetProcAddress( "eglQueryString" );
+	UwpSetBlobCacheFuncs setBlobCacheFuncs = (UwpSetBlobCacheFuncs)SDL_GL_GetProcAddress( "eglSetBlobCacheFuncsANDROID" );
+	if ( !getCurrentDisplay || !queryString || !setBlobCacheFuncs )
+	{
+		Msg( "Source UWP blob cache: EGL entry points not found, shader cache disabled\n" );
+		return;
+	}
+
+	EGLDisplay display = getCurrentDisplay();
+	const char *extensions = display ? queryString( display, EGL_EXTENSIONS ) : NULL;
+	if ( !extensions || !strstr( extensions, "EGL_ANDROID_blob_cache" ) )
+	{
+		Msg( "Source UWP blob cache: EGL_ANDROID_blob_cache not exposed, shader cache disabled\n" );
+		return;
+	}
+
+	char *prefPath = SDL_GetPrefPath( "SourceUwp", "angle-cache-v1" );
+	if ( !prefPath )
+	{
+		Msg( "Source UWP blob cache: no writable cache folder, shader cache disabled\n" );
+		return;
+	}
+	V_strncpy( s_szUwpBlobDir, prefPath, sizeof( s_szUwpBlobDir ) );
+	SDL_free( prefPath );
+
+	setBlobCacheFuncs( display, UwpBlobSet, UwpBlobGet );
+	Msg( "Source UWP blob cache: installed, dir=%s\n", s_szUwpBlobDir );
+}
+#endif // PLATFORM_UWP && TOGLES
+
 /*
 From Ryan Gordon:
  
@@ -901,6 +1022,10 @@ bool CSDLMgr::CreateHiddenGameWindow( const char *pTitle, int width, int height 
 #ifdef PLATFORM_UWP
 	Msg("Source UWP graphics: vendor=%s renderer=%s version=%s\n",
 		(const char *)glGetString(GL_VENDOR), (const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION));
+#ifdef TOGLES
+	if ( !CommandLine()->FindParm( "-no_shader_blob_cache" ) )
+		InstallUwpBlobCache();
+#endif
 #endif
 
 #ifdef DBGFLAG_ASSERT
