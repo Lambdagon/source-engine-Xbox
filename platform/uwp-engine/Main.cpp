@@ -86,6 +86,7 @@ static int SourceMain(int, char**)
         SDL_SetHint(SDL_HINT_OPENGL_ES_DRIVER, "1");
         SDL_SetHint("SDL_VIDEO_GL_DRIVER", "libGLESv2.dll");
         SDL_SetHint("SDL_VIDEO_EGL_DRIVER", "libEGL.dll");
+        SDL_SetHint("SDL_WINRT_HANDLE_BACK_BUTTON", "1"); // Apparently this is why the back button wasnt workin LOL
         std::string arguments = "-basedir \"" + root + "\" -game \"" + mod +
             "\" -defaultgamedir hl2 -gamepadui -gl -dxlevel 95 -windowed -w 1280 -h 720 -novid -noassert -nomessagebox -nominidumps -condebug -insecure +developer 0 +mat_queue_mode 0 +cl_showfps 1 +sv_unlockedchapters 99 +uwp_controller_defaults +map_background background01 +hideconsole";
         if (deviceFamily == "Windows.Xbox") arguments += " -gl_time_shader_compiles +gl_perf_stats 1";
