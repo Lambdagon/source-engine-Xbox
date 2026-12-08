@@ -243,7 +243,7 @@ void C_PropAirboat::DrawHudElements( )
 
 	MDLCACHE_CRITICAL_SECTION();
 
-	CHudTexture *pIcon = gHUD.GetIcon( IsX360() ? "crosshair_default" : "plushair" );
+	CHudTexture *pIcon = gHUD.GetIcon( ( IsX360() || IsDurango() ) ? "crosshair_default" : "plushair" );
 	if ( pIcon != NULL )
 	{
 		float x, y;

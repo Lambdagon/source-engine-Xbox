@@ -317,7 +317,7 @@ void CHUDQuickInfo::Paint()
 	clrNormal[3] = 255 * scalar;
 	m_icon_c->DrawSelf( xCenter, yCenter, clrNormal );
 
-	if( IsX360() )
+	if( IsX360() || IsDurango() )
 	{
 		// Because the fixed reticle draws on half-texels, this rather unsightly hack really helps
 		// center the appearance of the quickinfo on 360 displays.
