@@ -1688,9 +1688,10 @@ bool CHalfLife2::ShouldAutoAim( CBasePlayer *pPlayer, edict_t *target )
 //---------------------------------------------------------
 float CHalfLife2::GetAutoAimScale( CBasePlayer *pPlayer )
 {
-#ifdef _X360
-	return 1.0f;
-#else
+	// Match the Xbox 360 aim-assist scale on Durango at every skill level.
+	if ( IsX360() || IsDurango() )
+		return 1.0f;
+
 	switch( GetSkillLevel() )
 	{
 	case SKILL_EASY:
@@ -1702,7 +1703,6 @@ float CHalfLife2::GetAutoAimScale( CBasePlayer *pPlayer )
 	default:
 		return 0.0f;
 	}
-#endif
 }
 
 //---------------------------------------------------------
