@@ -18,6 +18,7 @@
 #include "vgui/IVGui.h"
 #include "vgui_controls/Panel.h"
 #include "convar.h"
+#include "SDL_keyboard.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -83,6 +84,8 @@ void CGameConsole::Activate()
 
 	vgui::surface()->RestrictPaintToSinglePanel(NULL);
 	m_pConsole->Activate();
+	if ( SDL_HasScreenKeyboardSupport() )
+		SDL_StartTextInput();
 #endif
 }
 
@@ -96,6 +99,8 @@ void CGameConsole::Hide()
 		return;
 
 	m_pConsole->Hide();
+	if ( SDL_IsTextInputActive() )
+		SDL_StopTextInput();
 #endif
 }
 
