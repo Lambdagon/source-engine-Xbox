@@ -2,7 +2,7 @@
 {	
 	"Console"
 	{
-		"text" "Console"
+		"text" "CONSOLE"
 		"command" "cmd gamemenucommand OpenConsole"
 		"priority" "8"
 		"family" "all"
