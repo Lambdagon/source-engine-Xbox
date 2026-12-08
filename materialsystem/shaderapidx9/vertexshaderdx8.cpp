@@ -2924,11 +2924,31 @@ void CShaderManager::WarmShaderCache()
 const char *k_pszShaderCacheRootKey = "glshadercachev002";
 #endif
 
+#ifdef DX_TO_GL_ABSTRACTION
+static bool ShaderCacheContainsPair( KeyValues *pProgramCache, const GLMShaderPairInfo &info )
+{
+	FOR_EACH_SUBKEY( pProgramCache, pProgramKey )
+	{
+		if ( Q_stricmp( pProgramKey->GetString( "vs", "" ), info.m_vsName ) == 0 &&
+			Q_stricmp( pProgramKey->GetString( "ps", "" ), info.m_psName ) == 0 &&
+			pProgramKey->GetInt( "vs_static", -1 ) == info.m_vsStaticIndex &&
+			pProgramKey->GetInt( "ps_static", -1 ) == info.m_psStaticIndex &&
+			pProgramKey->GetInt( "vs_dynamic", -1 ) == info.m_vsDynamicIndex &&
+			pProgramKey->GetInt( "ps_dynamic", -1 ) == info.m_psDynamicIndex )
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+#endif
+
 void	CShaderManager::SaveShaderCache( char *cacheName )
 {
 #ifdef DX_TO_GL_ABSTRACTION	// must ifdef, it uses calls which don't exist in the real DX9 interface
 
-	KeyValues *pProgramCache = new KeyValues( k_pszShaderCacheRootKey );
+	KeyValues *pProgramCache = new KeyValues( "" );
 
 	if ( !pProgramCache )
 	{
@@ -2936,7 +2956,19 @@ void	CShaderManager::SaveShaderCache( char *cacheName )
 		return;
 	}
 
+	bool bCacheLoaded = pProgramCache->LoadFromFile( g_pFullFileSystem, cacheName, "MOD" );
+	if ( !bCacheLoaded || Q_stricmp( pProgramCache->GetName(), k_pszShaderCacheRootKey ) != 0 )
+	{
+		bCacheLoaded = false;
+		pProgramCache->deleteThis();
+		pProgramCache = new KeyValues( k_pszShaderCacheRootKey );
+	}
+
 	int i=0;
+	int nAddedPairs = 0;
+	int nLivePairs = 0;
+	int nUnlabelledPairs = 0;
+	int nInvalidIndexPairs = 0;
 	GLMShaderPairInfo info;
 
 	do
@@ -2945,29 +2977,50 @@ void	CShaderManager::SaveShaderCache( char *cacheName )
 		
 		if (info.m_status==1)
 		{
+			++nLivePairs;
+			if ( !info.m_vsName[0] || !info.m_psName[0] )
+			{
+				++nUnlabelledPairs;
+			}
+			else if ( info.m_vsDynamicIndex < 0 || info.m_psDynamicIndex < 0 )
+			{
+				++nInvalidIndexPairs;
+			}
 			// found one
 			// extract values of interest which represent a pair of shaders
 			
 			if (info.m_vsName[0] && info.m_psName[0] && (info.m_vsDynamicIndex > -1) && (info.m_psDynamicIndex > -1) )
 			{
-				// make up a key - this thing is really a list of tuples, so need not be keyed by anything particular
-				KeyValues *pProgramKey = pProgramCache->CreateNewKey();
-				Assert( pProgramKey );
+				if ( !ShaderCacheContainsPair( pProgramCache, info ) )
+				{
+					KeyValues *pProgramKey = pProgramCache->CreateNewKey();
+					Assert( pProgramKey );
 
-				pProgramKey->SetString	( "vs", info.m_vsName );
-				pProgramKey->SetString	( "ps", info.m_psName );
+					pProgramKey->SetString	( "vs", info.m_vsName );
+					pProgramKey->SetString	( "ps", info.m_psName );
 
-				pProgramKey->SetInt		( "vs_static", info.m_vsStaticIndex );
-				pProgramKey->SetInt		( "ps_static", info.m_psStaticIndex );
+					pProgramKey->SetInt		( "vs_static", info.m_vsStaticIndex );
+					pProgramKey->SetInt		( "ps_static", info.m_psStaticIndex );
 
-				pProgramKey->SetInt		( "vs_dynamic", info.m_vsDynamicIndex );
-				pProgramKey->SetInt		( "ps_dynamic", info.m_psDynamicIndex );
+					pProgramKey->SetInt		( "vs_dynamic", info.m_vsDynamicIndex );
+					pProgramKey->SetInt		( "ps_dynamic", info.m_psDynamicIndex );
+					++nAddedPairs;
+				}
 			}
 		}
 		i++;
 	} while( info.m_status >= 0 );
 	
-	pProgramCache->SaveToFile( g_pFullFileSystem, cacheName, "MOD" );
+	const bool bNeedsSave = !bCacheLoaded || nAddedPairs > 0;
+	const bool bSaved = !bNeedsSave || pProgramCache->SaveToFile( g_pFullFileSystem, cacheName, "MOD" );
+	const char *pSaveStatus = !bNeedsSave ? "unchanged" : ( bSaved ? "saved" : "FAILED to save" );
+	int nTotalPairs = 0;
+	FOR_EACH_SUBKEY( pProgramCache, pProgramKey )
+	{
+		++nTotalPairs;
+	}
+	Msg( "Shader cache: %s %d total pairs to %s (added %d, live %d, unlabelled %d, invalid-index %d)\n",
+		pSaveStatus, nTotalPairs, cacheName, nAddedPairs, nLivePairs, nUnlabelledPairs, nInvalidIndexPairs );
 	pProgramCache->deleteThis();
 	
 	// done! whew

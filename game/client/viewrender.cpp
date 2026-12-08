@@ -3846,10 +3846,11 @@ static void DrawOpaqueRenderables_DrawStaticProps( CClientRenderablesList::CEntr
 	render->SetColorModulation(	one );
 	render->SetBlend( 1.0f );
 	
-	const int MAX_STATICS_PER_BATCH = 512;
+	const int MAX_STATICS_PER_BATCH = 2048;
+	const int nStaticsPerBatch = IsDurango() ? MAX_STATICS_PER_BATCH : 512;
 	IClientRenderable *pStatics[ MAX_STATICS_PER_BATCH ];
 	
-	int numScheduled = 0, numAvailable = MAX_STATICS_PER_BATCH;
+	int numScheduled = 0, numAvailable = nStaticsPerBatch;
 
 	for( CClientRenderablesList::CEntry *itEntity = pEntitiesBegin; itEntity < pEntitiesEnd; ++ itEntity )
 	{
@@ -3870,7 +3871,7 @@ static void DrawOpaqueRenderables_DrawStaticProps( CClientRenderablesList::CEntr
 		
 		staticpropmgr->DrawStaticProps( pStatics, numScheduled, DepthMode, vcollide_wireframe.GetBool() );
 		numScheduled = 0;
-		numAvailable = MAX_STATICS_PER_BATCH;
+		numAvailable = nStaticsPerBatch;
 	}
 	
 	if ( numScheduled )

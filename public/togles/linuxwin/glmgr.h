@@ -74,6 +74,8 @@
 extern void GLMDebugPrintf( const char *pMsg, ... );
 
 extern uint g_nTotalDrawsOrClears, g_nTotalVBLockBytes, g_nTotalIBLockBytes;
+extern uint64 g_nTotalPrimitives;
+extern double g_glDrawSubmitCpuMs, g_glBufferMapCpuMs;
 
 #if GL_TELEMETRY_GPU_ZONES
 struct TelemetryGPUStats_t

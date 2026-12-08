@@ -30,6 +30,7 @@
 #include "tier0/icommandline.h"
 
 #include "tier0/vprof.h"
+#include "tier1/strtools.h"
 #include "glmtexinlines.h"
 
 #include "materialsystem/IShader.h"
@@ -53,7 +54,17 @@
 // NOTE: This can be turned off after launch, but it cannot be turned on after launch--it implies a context-creation-time 
 // behavior.
 ConVar gl_debug_output( "gl_debug_output", "1" );
-ConVar gl_perf_stats("gl_perf_stats", "0", 0, "Log CPU-side frame/present/swap averages every five seconds for twelve windows. Not a GPU timer.");
+ConVar gl_perf_stats("gl_perf_stats", "0", 0, "Log CPU-side frame/present/swap averages every five seconds while enabled. Not a GPU timer.");
+
+static void UwpPerfLogging_f( const CCommand &args )
+{
+	const bool bEnabled = args.ArgC() > 1 ? Q_atoi( args.Arg( 1 ) ) != 0 : !gl_perf_stats.GetBool();
+	gl_perf_stats.SetValue( bEnabled ? 1 : 0 );
+	Msg( "UWP performance logging %s\n", bEnabled ? "enabled" : "disabled" );
+}
+
+static ConCommand uwp_perf_logging( "uwp_perf_logging", UwpPerfLogging_f,
+	"Toggle or set UWP frame timing logs: uwp_perf_logging [0|1]", 0 );
 
 
 // Whether or not we should batch up our creation and deletion behavior. 
@@ -64,6 +75,8 @@ ConVar gl_batch_tex_destroys( "gl_batch_tex_destroys", "0" );
 
 // g_nTotalDrawsOrClears is reset to 0 in Present()
 uint g_nTotalDrawsOrClears, g_nTotalVBLockBytes, g_nTotalIBLockBytes;
+uint64 g_nTotalPrimitives;
+double g_glDrawSubmitCpuMs, g_glBufferMapCpuMs;
 
 #if GL_TELEMETRY_GPU_ZONES
 TelemetryGPUStats_t g_TelemetryGPUStats;
@@ -2339,15 +2352,17 @@ void GLMContext::Present( CGLMTex *tex )
 
 	m_nCurFrame++;
 
-	static double perfLast, perfFrame, perfPresent, perfSwap, perfMax;
-	static unsigned perfFrames, perfReports;
+	static double perfLast, perfFrame, perfPresent, perfSwap, perfMax, perfPrimitives;
+	static unsigned perfFrames;
 	static uint perfCompileBase, perfLinkBase;
-	static double perfShaderBase, perfDraws;
+	static double perfShaderBase, perfDraws, perfDrawSubmit, perfBufferMap;
 	if (!perfEnabled)
 	{
 		perfLast = perfFrame = perfPresent = perfSwap = perfMax = 0.0;
-		perfFrames = perfReports = 0;
+		perfFrames = 0;
 		perfDraws = 0.0;
+		perfDrawSubmit = perfBufferMap = perfPrimitives = 0.0;
+		g_glDrawSubmitCpuMs = g_glBufferMapCpuMs = 0.0;
 	}
 	else
 	{
@@ -2361,6 +2376,10 @@ void GLMContext::Present( CGLMTex *tex )
 			perfPresent += Plat_FloatTime() - perfBegin;
 			perfSwap += g_pLauncherMgr->GetPrevGLSwapWindowTime();
 			perfDraws += g_nTotalDrawsOrClears;
+			perfPrimitives += (double)g_nTotalPrimitives;
+			perfDrawSubmit += g_glDrawSubmitCpuMs;
+			perfBufferMap += g_glBufferMapCpuMs;
+			g_glDrawSubmitCpuMs = g_glBufferMapCpuMs = 0.0;
 			++perfFrames;
 		}
 		perfLast = perfBegin;
@@ -2371,18 +2390,20 @@ void GLMContext::Present( CGLMTex *tex )
 			uint compiles, links;
 			double shaderMs;
 			GLMGetShaderCompileStats(compiles, links, shaderMs);
-			Msg("Source UWP perf: fps=%.2f frame_avg=%.2fms frame_max=%.2fms present_cpu=%.2fms swap_cpu=%.2fms render=%ux%u display=%ux%u frames=%u draws_clears_avg=%.1f shader_compiles=%u shader_links=%u compile_link_cpu=%.2fms\n",
+			Msg("Source UWP perf: fps=%.2f frame_avg=%.2fms frame_max=%.2fms present_cpu=%.2fms swap_cpu=%.2fms draw_submit_cpu=%.2fms buffer_map_cpu=%.2fms render=%ux%u display=%ux%u frames=%u draws_clears_avg=%.1f primitives_avg=%.0f shader_compiles=%u shader_links=%u compile_link_cpu=%.2fms\n",
 				perfFrames / perfFrame, 1000.0 * perfFrame / perfFrames, 1000.0 * perfMax,
 				1000.0 * perfPresent / perfFrames, perfSwap / perfFrames,
+				perfDrawSubmit / perfFrames, perfBufferMap / perfFrames,
 				tex->m_layout->m_key.m_xSize, tex->m_layout->m_key.m_ySize, displayWidth, displayHeight, perfFrames,
-				perfDraws / perfFrames, compiles - perfCompileBase, links - perfLinkBase, shaderMs - perfShaderBase);
+				perfDraws / perfFrames, perfPrimitives / perfFrames, compiles - perfCompileBase, links - perfLinkBase, shaderMs - perfShaderBase);
 			perfCompileBase = compiles;
 			perfLinkBase = links;
 			perfShaderBase = shaderMs;
 			perfDraws = 0.0;
+			perfDrawSubmit = perfBufferMap = perfPrimitives = 0.0;
+			g_glDrawSubmitCpuMs = g_glBufferMapCpuMs = 0.0;
 			perfFrame = perfPresent = perfSwap = perfMax = 0.0;
 			perfFrames = 0;
-			if (++perfReports >= 12) gl_perf_stats.SetValue(0);
 		}
 	}
 
@@ -5085,7 +5106,10 @@ void GLMContext::DrawRangeElementsNonInline( GLenum mode, GLuint start, GLuint e
 
 	if ( m_pBoundPair )
 	{
+		double drawSubmitBegin = gl_perf_stats.GetBool() ? Plat_FloatTime() : 0.0;
 		gGL->glDrawRangeElementsBaseVertex( mode, start, end, count, type, indicesActual, baseVertex );
+		if ( drawSubmitBegin > 0.0 )
+			g_glDrawSubmitCpuMs += ( Plat_FloatTime() - drawSubmitBegin ) * 1000.0;
 
 #if GLMDEBUG
 		if ( m_slowCheckEnable )
@@ -5169,7 +5193,10 @@ void GLMContext::DrawRangeElements(GLenum mode, GLuint start, GLuint end, GLsize
 		// do the drawing
 		if ( m_pBoundPair )
 		{
+			double drawSubmitBegin = gl_perf_stats.GetBool() ? Plat_FloatTime() : 0.0;
 			gGL->glDrawRangeElements(mode, start, end, count, type, indicesActual);
+			if ( drawSubmitBegin > 0.0 )
+				g_glDrawSubmitCpuMs += ( Plat_FloatTime() - drawSubmitBegin ) * 1000.0;
 			// GLMCheckError();
 
 			if (m_slowCheckEnable)
@@ -5182,7 +5209,10 @@ void GLMContext::DrawRangeElements(GLenum mode, GLuint start, GLuint end, GLsize
 #else
 	if ( m_pBoundPair )
 	{
+		double drawSubmitBegin = gl_perf_stats.GetBool() ? Plat_FloatTime() : 0.0;
 		gGL->glDrawRangeElements(mode, start, end, count, type, indicesActual);
+		if ( drawSubmitBegin > 0.0 )
+			g_glDrawSubmitCpuMs += ( Plat_FloatTime() - drawSubmitBegin ) * 1000.0;
 
 #if GLMDEBUG
 		if ( m_slowCheckEnable )

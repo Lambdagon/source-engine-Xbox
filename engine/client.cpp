@@ -50,6 +50,7 @@
 
 #include "tier0/platform.h"
 #include "tier0/systeminformation.h"
+#include "tier1/KeyValues.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -850,7 +851,7 @@ void CClientState::SetModel( int tableIndex )
 	CPrecacheItem *p = &model_precache[ tableIndex ];
 	const CPrecacheUserData *data = CL_GetPrecacheUserData( m_pModelPrecacheTable, tableIndex );
 
-	bool bLoadNow = ( data && ( data->flags & RES_PRELOAD ) ) || IsX360();
+	bool bLoadNow = ( data && ( data->flags & RES_PRELOAD ) ) || IsX360() || IsDurango();
 	if ( CommandLine()->FindParm( "-nopreload" ) ||	CommandLine()->FindParm( "-nopreloadmodels" ))
 	{
 		bLoadNow = false;
@@ -1030,7 +1031,7 @@ void CClientState::SetSound( int tableIndex )
 	CPrecacheItem *p = &sound_precache[ tableIndex ];
 	const CPrecacheUserData *data = CL_GetPrecacheUserData( m_pSoundPrecacheTable, tableIndex );
 
-	bool bLoadNow = ( data && ( data->flags & RES_PRELOAD ) ) || IsX360();
+	bool bLoadNow = ( data && ( data->flags & RES_PRELOAD ) ) || IsX360() || IsDurango();
 	if ( CommandLine()->FindParm( "-nopreload" ) ||	CommandLine()->FindParm( "-nopreloadsounds" ))
 	{
 		bLoadNow = false;

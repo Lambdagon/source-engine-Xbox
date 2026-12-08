@@ -3072,6 +3072,12 @@ void CMaterialSystem::UncacheUnusedMaterials( bool bRecomputeStateSnapshots )
 		}
 		g_pShaderAPI->PurgeUnusedVertexAndPixelShaders();
 	}
+	#if defined( PLATFORM_UWP )
+	else if ( bRecomputeStateSnapshots )
+	{
+		g_pShaderAPI->PurgeUnusedVertexAndPixelShaders();
+	}
+	#endif
 
 	if ( bRecomputeStateSnapshots )
 	{
@@ -3552,6 +3558,9 @@ IThreadPool *CMaterialSystem::CreateMatQueueThreadPool()
 		startParams.nThreads = 1;
 		startParams.nStackSize = 256*1024;
 		startParams.fDistribute = TRS_TRUE;
+#if defined(PLATFORM_UWP)
+		startParams.iThreadPriority = TP_PRIORITY_HIGH;
+#endif
 
 		// The rendering thread has the GL context and the main thread is coming in and
 		//  "helping" finish jobs - that breaks OpenGL, which requires TLS. This flag states 
@@ -4940,6 +4949,10 @@ void CMaterialSystem::ThreadAcquire( bool bForce )
 MaterialLock_t CMaterialSystem::Lock()
 {
 	double flStartTime;
+	double flAsyncWaitMS = 0.0;
+	double flMutexWaitMS = 0.0;
+	double flThreadReleaseMS = 0.0;
+	double flShaderLockMS = 0.0;
 	int do_report = mat_queue_report.GetInt();
 
 	if ( do_report )
@@ -4951,7 +4964,10 @@ MaterialLock_t CMaterialSystem::Lock()
 #if 1 // Rick's optimization: not sure this is needed anymore
 	if ( pCurContext != &m_HardwareRenderContext && m_pActiveAsyncJob )
 	{
+		double flPhaseStart = do_report ? Plat_FloatTime() : 0.0;
 		m_pActiveAsyncJob->WaitForFinish();
+		if ( do_report )
+			flAsyncWaitMS = ( Plat_FloatTime() - flPhaseStart ) * 1000.0;
 		// threadsafety note: not releasing or nulling pointer.
 	}
 
@@ -4960,7 +4976,10 @@ MaterialLock_t CMaterialSystem::Lock()
 		TelemetrySetLockName( TELEMETRY_LEVEL0, (char const *)&g_MatSysMutex, "MatSysMutex" );
 
 		tmTryLock( TELEMETRY_LEVEL0, (char const *)&g_MatSysMutex, "CMaterialSystem" );
+		double flPhaseStart = do_report ? Plat_FloatTime() : 0.0;
 		g_MatSysMutex.Lock();
+		if ( do_report )
+			flMutexWaitMS = ( Plat_FloatTime() - flPhaseStart ) * 1000.0;
 		tmEndTryLock( TELEMETRY_LEVEL0, (char const *)&g_MatSysMutex, TMLR_SUCCESS );
 		tmSetLockState( TELEMETRY_LEVEL0, (char const *)&g_MatSysMutex, TMLS_LOCKED, "CMaterialSystem" );
 	}
@@ -4974,11 +4993,17 @@ MaterialLock_t CMaterialSystem::Lock()
 		g_pShaderAPI->SetDisallowAccess( false );
 		if ( pCurContext->GetCallQueueInternal() )
 		{
+			double flPhaseStart = do_report ? Plat_FloatTime() : 0.0;
 			ThreadRelease();
+			if ( do_report )
+				flThreadReleaseMS = ( Plat_FloatTime() - flPhaseStart ) * 1000.0;
 		}
 	}
 
+	double flShaderLockStart = do_report ? Plat_FloatTime() : 0.0;
 	g_pShaderAPI->ShaderLock();
+	if ( do_report )
+		flShaderLockMS = ( Plat_FloatTime() - flShaderLockStart ) * 1000.0;
 
 	if ( do_report )
 	{
@@ -4988,7 +5013,8 @@ MaterialLock_t CMaterialSystem::Lock()
 		if ( do_report == -1 || flResult > mat_queue_report.GetFloat() )
 		{
 			Color red(  200,  20,  20, 255 );
-			ConColorMsg( red, "*CMaterialSystem::Lock: %0.2fms\n", flResult );
+			ConColorMsg( red, "*CMaterialSystem::Lock: %0.2fms (async wait %0.2f, mutex %0.2f, thread release %0.2f, shader lock %0.2f)\n",
+				flResult, flAsyncWaitMS, flMutexWaitMS, flThreadReleaseMS, flShaderLockMS );
 		}
 	}
 
@@ -5040,7 +5066,7 @@ void CMaterialSystem::Unlock( MaterialLock_t hMaterialLock )
 		double flEndTime = Plat_FloatTime();
 		double flResult = ( flEndTime - flStartTime ) * 1000.0;
 
-		if ( do_report || flResult > mat_queue_report.GetFloat() )
+		if ( do_report == -1 || flResult > mat_queue_report.GetFloat() )
 		{
 			Color red(  200,  20,  20, 255 );
 			ConColorMsg( red, "*CMaterialSystem::Unlock: %0.2fms\n", flResult );

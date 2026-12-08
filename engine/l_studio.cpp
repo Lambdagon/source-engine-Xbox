@@ -34,6 +34,7 @@
 #include "ModelInfo.h"
 #include "cl_main.h"
 #include "tier0/vprof.h"
+#include "tier1/utlmap.h"
 #include "r_decal.h"
 #include "vstdlib/random.h"
 #include "datacache/idatacache.h"
@@ -2785,17 +2786,6 @@ struct rbatch_t
 // ----------------------------------------
 */
 
-inline int FindModel( const CUtlVector<rmodel_t> &list, const model_t *pModel )
-{
-	for ( int j = list.Count(); --j >= 0 ; )
-	{
-		if ( list[j].pModel == pModel )
-			return j;
-	}
-	return -1;
-}
-
-
 // NOTE: UNDONE: This is a work in progress of a new static prop rendering pipeline
 // UNDONE: Expose drawing commands from studiorender and draw here
 // UNDONE: Build a similar pipeline for non-static prop models
@@ -2809,6 +2799,7 @@ int CModelRender::DrawStaticPropArrayFast( StaticPropRenderInfo_t *pProps, int c
 	const int MAX_OBJECTS = 1024;
 	CUtlSortVector<robject_t, CRobjectLess> objectList(0, MAX_OBJECTS);
 	CUtlVector<rmodel_t> modelList(0,256);
+	CUtlMap<uintp, int> modelIndices( 0, 256, DefLessFunc( uintp ) );
 	CUtlVector<short> lightObjects(0,256);
 	CUtlVector<short> shadowObjects(0,64);
 	CUtlVector<rdecalmodel_t> decalObjects(0,64);
@@ -2825,13 +2816,19 @@ int CModelRender::DrawStaticPropArrayFast( StaticPropRenderInfo_t *pProps, int c
 	for ( int i = 0; i < count; i++ )
 	{
 		drawnCount++;
-		// UNDONE: This is a perf hit in some scenes!  Use a hash?
-		int modelIndex = FindModel( modelList, pProps[i].pModel );
-		if ( modelIndex < 0 )
+		const uintp modelKey = reinterpret_cast<uintp>( pProps[i].pModel );
+		int modelMapIndex = modelIndices.Find( modelKey );
+		int modelIndex;
+		if ( modelMapIndex == modelIndices.InvalidIndex() )
 		{
 			modelIndex = modelList.AddToTail();
 			modelList[modelIndex].pModel = pProps[i].pModel;
 			modelList[modelIndex].pStudioHWData = g_pMDLCache->GetHardwareData( modelList[modelIndex].pModel->studio );
+			modelIndices.Insert( modelKey, modelIndex );
+		}
+		else
+		{
+			modelIndex = modelIndices.Element( modelMapIndex );
 		}
 		if ( modelList[modelIndex].pStudioHWData )
 		{

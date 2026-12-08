@@ -2508,6 +2508,7 @@ HRESULT	IDirect3DDevice9::Create( IDirect3DDevice9Params *params )
 		m_flOverallPresentTime = 0, m_flOverallPresentTimeSquared = 0, m_nOverallPresents = 0, m_flOverallSwapWindowTime = 0, m_flOverallSwapWindowTimeSquared = 0, m_nTotalPrims = 0; );
 
 	g_nTotalDrawsOrClears = 0;
+	g_nTotalPrimitives = 0;
 
 	gGL->m_nTotalGLCycles = 0;
 	gGL->m_nTotalGLCalls = 0;
@@ -3077,6 +3078,7 @@ HRESULT IDirect3DDevice9::Present(CONST RECT* pSourceRect,CONST RECT* pDestRect,
 #endif
 
 	g_nTotalDrawsOrClears = 0;
+	g_nTotalPrimitives = 0;
 				
 #if GL_TELEMETRY_GPU_ZONES
 	g_TelemetryGPUStats.Clear();
@@ -5351,6 +5353,7 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type, INT BaseV
 	}
 
 	g_nTotalDrawsOrClears++;
+	g_nTotalPrimitives += primCount;
 
 #if GL_BATCH_PERF_ANALYSIS
 	m_nTotalPrims += primCount;
@@ -5626,6 +5629,7 @@ HRESULT IDirect3DDevice9::DrawIndexedPrimitive( D3DPRIMITIVETYPE Type,INT BaseVe
 	}
 
 	g_nTotalDrawsOrClears++;
+	g_nTotalPrimitives += primCount;
 
 #if GL_BATCH_PERF_ANALYSIS
 	m_nTotalPrims += primCount;

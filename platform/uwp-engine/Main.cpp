@@ -109,9 +109,12 @@ static int SourceMain(int, char**)
         for (const char* token : {" -w ", " -h ", " -width ", " -height "})
             if (padded.find(token) != std::string::npos) size.clear();
         fprintf(stdout, "Source UWP resolution arguments:%s\n", size.empty() ? " (from launch_args.txt)" : size.c_str());
+        const char* materialQueueMode = deviceFamily == "Windows.Xbox" ? " +mat_queue_mode 2" : " +mat_queue_mode 0";
+        const char* xboxRenderOptions = deviceFamily == "Windows.Xbox" ? " +cl_threaded_bone_setup 1 +r_threaded_renderables 1 +snd_async_fullyasync 1 +gl_bufmode 1 +mod_dynamicunloadtex 0 +mod_dynamicunloadtime 600 +sk_autoaim_mode 2 +hud_draw_fixed_reticle 1" : "";
+        const bool useLegacyXboxUi = padded.find(" -xbox360ui ") != std::string::npos;
+        const char* gameUiMode = useLegacyXboxUi ? " -xbox360ui" : " -gamepadui";
         std::string arguments = "-basedir \"" + root + "\" -game \"" + mod +
-            "\" -defaultgamedir hl2 -gamepadui -gl -dxlevel 95 -windowed" + size + " -novid -noassert -nomessagebox -nominidumps -condebug -insecure +developer 0 +mat_queue_mode 0 +cl_showfps 1 +sv_unlockedchapters 99 +uwp_controller_defaults +map_background background01 +hideconsole";
-        if (deviceFamily == "Windows.Xbox") arguments += " -gl_time_shader_compiles +gl_perf_stats 1";
+            "\" -defaultgamedir hl2" + gameUiMode + " -gl -dxlevel 95 -windowed" + size + " -novid -noassert -nomessagebox -nominidumps -condebug -insecure +developer 0" + materialQueueMode + xboxRenderOptions + " +cl_showfps 1 +sv_unlockedchapters 99 +uwp_controller_defaults +map_background background01 +hideconsole";
         if (!extraArguments.empty()) arguments += " " + extraArguments;
         return RunLauncher(&arguments[0]);
     } catch (const winrt::hresult_error& error) {

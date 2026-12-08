@@ -27,6 +27,9 @@
 //===============================================================================
 
 #include "togles/rendermechanism.h"
+#include "convar.h"
+
+extern ConVar gl_perf_stats;
 
 // memdbgon -must- be the last include file in a .cpp file.
 #include "tier0/memdbgon.h"
@@ -838,20 +841,22 @@ void CGLMBuffer::Lock( GLMBuffLockParams *pParams, char **pAddressOut )
 			m_nRevision++;	// revision grows on orphan event
 		}
 
-		// adjust async map option appropriately, leave explicit flush unchanged
-		SetModes( pParams->m_bNoOverwrite, m_bEnableExplicitFlush );
+		SetModes( pParams->m_bNoOverwrite || pParams->m_bDiscard, m_bEnableExplicitFlush );
 
 		// map
 		char *mapPtr;
 
 		// m_bEnableAsyncMap is actually pParams->m_bNoOverwrite
-		GLbitfield parms = GL_MAP_WRITE_BIT | ( m_bEnableAsyncMap ? GL_MAP_UNSYNCHRONIZED_BIT : 0 ) | ( pParams->m_bDiscard ? GL_MAP_INVALIDATE_BUFFER_BIT : 0 ) | ( m_bEnableExplicitFlush ? GL_MAP_FLUSH_EXPLICIT_BIT : 0 );
+		GLbitfield parms = GL_MAP_WRITE_BIT | ( m_bEnableAsyncMap ? GL_MAP_UNSYNCHRONIZED_BIT : 0 ) | ( m_bEnableExplicitFlush ? GL_MAP_FLUSH_EXPLICIT_BIT : 0 );
 
 #ifdef REPORT_LOCK_TIME
 		double flStart = Plat_FloatTime();
 #endif
 
+		double mapBegin = gl_perf_stats.GetBool() ? Plat_FloatTime() : 0.0;
 		mapPtr = (char*)gGL->glMapBufferRange( m_buffGLTarget, pParams->m_nOffset, pParams->m_nSize, parms);
+		if ( mapBegin > 0.0 )
+			g_glBufferMapCpuMs += ( Plat_FloatTime() - mapBegin ) * 1000.0;
 
 #ifdef REPORT_LOCK_TIME
 		double flEnd = Plat_FloatTime();
