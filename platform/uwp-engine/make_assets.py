@@ -16,7 +16,7 @@ parser.add_argument('--python-tools', type=Path, default=Path(__file__).resolve(
 args = parser.parse_args()
 sys.path.insert(0, str(args.python_tools))
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
 except ImportError:
     parser.error('Run build-xbox.cmd to install Pillow into dependencies/python-tools.')
 
@@ -44,6 +44,8 @@ fonts = [p for p in args.font_root.glob('*.ttf') if p.name.lower() == 'halflife2
 if len(fonts) != 1:
     parser.error('Stage the original HL2 HALFLIFE2.ttf logo font before generating assets.')
 font_path = fonts[0]
+icon_path = Path(__file__).resolve().parent / 'branding' / 'Xbox_Gordon.png'
+icon = Image.open(icon_path).convert('RGB') if icon_path.is_file() else None
 args.output.mkdir(parents=True, exist_ok=True)
 
 
@@ -65,6 +67,8 @@ for scale in (1, 2):
         canvas = Image.new('RGBA',(w,h),(0,0,0,255))
         if name == 'SplashScreen':
             mark = title_image(int(w*0.78), int(h*0.24))
+        elif icon is not None:
+            mark = ImageOps.fit(icon, (w, h), method=Image.Resampling.LANCZOS).convert('RGBA')
         else:
             ratio = min(w,h)*0.9/max(logo.size)
             mark = logo.resize((max(1,round(logo.width*ratio)),max(1,round(logo.height*ratio))),Image.Resampling.LANCZOS)
@@ -73,9 +77,14 @@ for scale in (1, 2):
 
 (args.output/'branding-provenance.json').write_text(json.dumps({
     'artwork': texture_name, 'archive': archive.name,
-    'artwork_sha256': hashlib.sha256(data).hexdigest(), 'logo_font': font_path.name,
+    'artwork_sha256': hashlib.sha256(data).hexdigest(),
+    'tile_artwork': icon_path.name if icon is not None else texture_name,
+    'tile_artwork_sha256': hashlib.sha256(icon_path.read_bytes()).hexdigest() if icon is not None else hashlib.sha256(data).hexdigest(),
+    'logo_font': font_path.name,
     'logo_font_sha256': hashlib.sha256(font_path.read_bytes()).hexdigest(),
     'splash': 'HL2 logo rendered from the original font on black; not a verified Orange Box splash bitmap',
-    'pillow': '12.0.0', 'assets_owned_by': 'Valve'
+    'pillow': '12.0.0',
+    'splash_artwork_owned_by': 'Valve',
+    'tile_artwork_provided_by': 'project maintainer' if icon is not None else 'Valve'
 },indent=2)+'\n',encoding='utf-8')
-print('Generated HL2 lambda tiles and logo splash at base and 200% scale.')
+print('Generated HL2 tile icons and logo splash at base and 200% scale.')
