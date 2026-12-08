@@ -371,7 +371,7 @@ void FileWeaponInfo_t::Parse( KeyValues *pKeyValuesData, const char *szWeaponNam
 	
 	// Use the console (X360) buckets if hud_fastswitch is set to 2.
 #ifdef CLIENT_DLL
-	if ( hud_fastswitch.GetInt() == 2 )
+	if ( hud_fastswitch.GetInt() == 2 || IsDurango() )
 #else
 	if ( IsX360() )
 #endif
